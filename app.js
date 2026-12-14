@@ -21,7 +21,8 @@ const STORAGE_KEYS = {
     ZIKIR_STATE: 'bakvakitgeldi_zikir_state_v1',
     SPECIAL_DUAS_PROGRESS: 'bakvakitgeldi_special_duas_progress_v1',
     KAZA_RESET_V2: 'bakvakitgeldi_kaza_reset_v2',
-    KAZA_START_DATE: 'bakvakitgeldi_kaza_start_date_v2'
+    KAZA_START_DATE: 'bakvakitgeldi_kaza_start_date_v2',
+    QR_CUSTOM_URL: 'bakvakitgeldi_qr_custom_url_v1'
 };
 
 // Firebase Firestore Bulut Yapılandırması (Varsayılan 공용 Firestore REST & Çok Katmanlı Bulut Yedekleme)
@@ -2332,7 +2333,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=19', { updateViaCache: 'none' })
+            .register('./sw.js?v=20', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -2369,7 +2370,23 @@ function initPWA() {
     }
 
     // Kullanıcı daha önce çubuğu kapattıysa gizle (üst bardaki buton kalır)
-    if (localStorage.getItem(STORAGE_KEYS.PWA_BANNER_DISMISSED) === '1') {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isQrInstallRequested = urlParams.get('kur') === '1';
+
+    if (isQrInstallRequested) {
+        try {
+            localStorage.removeItem(STORAGE_KEYS.PWA_BANNER_DISMISSED);
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('kur');
+            window.history.replaceState({}, '', cleanUrl.toString());
+        } catch (e) {
+            // ignore
+        }
+        banner?.classList.remove('hidden');
+        setTimeout(() => {
+            openQrInstallWelcomeModal();
+        }, 250);
+    } else if (localStorage.getItem(STORAGE_KEYS.PWA_BANNER_DISMISSED) === '1') {
         banner?.classList.add('hidden');
     }
 
@@ -2387,12 +2404,17 @@ function initPWA() {
             banner?.classList.remove('hidden');
         }
         headerBtn?.classList.remove('hidden');
+        const welcomeBtnSpan = document.querySelector('#qrWelcomeInstallBtn span');
+        if (welcomeBtnSpan) {
+            welcomeBtnSpan.textContent = 'Hemen İndir / Ana Ekrana Ekle';
+        }
     });
 
     window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
         banner?.classList.add('hidden');
         headerBtn?.classList.add('hidden');
+        closeQrInstallWelcomeModal();
         showToast('BakVakitGeldi Kuruldu!', 'Uygulama ana ekranınıza başarıyla eklendi.', 'emerald');
     });
 }
@@ -4475,6 +4497,275 @@ function trackVercelEvent(eventName, data = {}) {
     }
 }
 
+// ============================================================================
+// 11. FARKLI CİHAZLARDA AÇ & İNDİR (QR KOD MODÜLÜ)
+// ============================================================================
+
+const qrState = {
+    mode: 'open', // 'open' | 'install'
+    customBaseUrl: ''
+};
+
+function loadQrCustomUrl() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEYS.QR_CUSTOM_URL);
+        if (saved && /^https?:\/\//i.test(saved.trim())) {
+            qrState.customBaseUrl = saved.trim();
+        }
+    } catch (e) {
+        // ignore
+    }
+}
+
+function getDefaultQrBaseUrl() {
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        const cleanPath = (window.location.pathname || '/').replace(/\/index\.html$/i, '/');
+        return `${window.location.origin}${cleanPath}`;
+    }
+    return '';
+}
+
+function getQrTargetUrl() {
+    const base = qrState.customBaseUrl.trim() || getDefaultQrBaseUrl();
+    if (!base) return '';
+
+    try {
+        const urlObj = new URL(base);
+        urlObj.hash = '';
+        if (qrState.mode === 'install') {
+            urlObj.searchParams.set('kur', '1');
+        } else {
+            urlObj.searchParams.delete('kur');
+        }
+        return urlObj.toString();
+    } catch (e) {
+        return base;
+    }
+}
+
+function buildQrSvgHtml(targetUrl) {
+    if (!targetUrl) {
+        return `<div class="text-center p-2 text-[11px] text-slate-500">Yerel dosyadan açıldı. Canlı bağlantıyı yukarıdan girerek QR oluşturabilirsiniz.</div>`;
+    }
+
+    if (typeof window.qrcode === 'function') {
+        try {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(targetUrl);
+            qr.make();
+            const count = qr.getModuleCount();
+            const quiet = 2;
+            const total = count + quiet * 2;
+            let pathData = '';
+
+            for (let r = 0; r < count; r += 1) {
+                for (let c = 0; c < count; c += 1) {
+                    if (qr.isDark(r, c)) {
+                        pathData += `M${c + quiet},${r + quiet}h1v1h-1z`;
+                    }
+                }
+            }
+
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" class="w-full h-full block" role="img" aria-label="BakVakitGeldi QR Kodu"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${pathData}" fill="#0f172a"/></svg>`;
+        } catch (e) {
+            // fallback below
+        }
+    }
+
+    const fallbackSrc = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=${encodeURIComponent(targetUrl)}`;
+    return `<img src="${fallbackSrc}" alt="BakVakitGeldi QR Kodu" class="w-full h-full object-contain rounded-lg" />`;
+}
+
+function renderQrShareUI() {
+    const targetUrl = getQrTargetUrl();
+    const inlineBox = document.getElementById('qrInlineCodeBox');
+    const modalBox = document.getElementById('qrModalCodeBox');
+    const urlPreviewEl = document.getElementById('qrUrlPreviewText');
+    const modalUrlEl = document.getElementById('qrModalUrlText');
+    const modalHintEl = document.getElementById('qrModalModeHint');
+    const customInput = document.getElementById('qrCustomUrlInput');
+
+    const svgHtml = buildQrSvgHtml(targetUrl);
+    if (inlineBox) inlineBox.innerHTML = svgHtml;
+    if (modalBox) modalBox.innerHTML = svgHtml;
+
+    const previewLabel = targetUrl || 'Canlı Vercel bağlantısını düzenle butonundan girin';
+    if (urlPreviewEl) urlPreviewEl.textContent = previewLabel;
+    if (modalUrlEl) modalUrlEl.textContent = previewLabel;
+
+    if (customInput && !customInput.value && qrState.customBaseUrl) {
+        customInput.value = qrState.customBaseUrl;
+    }
+
+    if (modalHintEl) {
+        modalHintEl.textContent =
+            qrState.mode === 'install'
+                ? 'Kamerayla okutulduğunda açılan cihazda doğrudan "Ana Ekrana Ekle / İndir" kurulum rehberi görünür.'
+                : 'Kamerayla okutulduğunda link yazmaya gerek kalmadan BakVakitGeldi doğrudan açılır.';
+    }
+
+    document.querySelectorAll('[data-qr-mode]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-qr-mode') === qrState.mode;
+        btn.className = isActive
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+    });
+}
+
+function setQrMode(mode) {
+    qrState.mode = mode === 'install' ? 'install' : 'open';
+    renderQrShareUI();
+}
+
+function openQrShareModal() {
+    const modal = document.getElementById('qrShareModal');
+    if (!modal) return;
+    renderQrShareUI();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+    trackVercelEvent('QR_Modal_Open', { mode: qrState.mode });
+}
+
+function closeQrShareModal() {
+    const modal = document.getElementById('qrShareModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function openQrInstallWelcomeModal() {
+    const modal = document.getElementById('qrInstallWelcomeModal');
+    const descEl = document.getElementById('qrInstallWelcomeDesc');
+    if (!modal) return;
+
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    if (descEl && isIos) {
+        descEl.textContent =
+            'iPhone/iPad cihazınıza kurmak için aşağıdaki butona basabilir veya Safari\'de Paylaş simgesinden "Ana Ekrana Ekle" seçeneğini seçebilirsiniz.';
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}
+
+function closeQrInstallWelcomeModal() {
+    const modal = document.getElementById('qrInstallWelcomeModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function downloadQrPng() {
+    const targetUrl = getQrTargetUrl();
+    if (!targetUrl) {
+        showToast('Geçerli Bağlantı Gerekli', 'QR indirmek için önce canlı uygulama bağlantısını girin.', 'amber');
+        return;
+    }
+
+    if (typeof window.qrcode !== 'function') {
+        window.open(`https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=16&data=${encodeURIComponent(targetUrl)}`, '_blank', 'noopener');
+        return;
+    }
+
+    try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(targetUrl);
+        qr.make();
+        const count = qr.getModuleCount();
+        const canvas = document.createElement('canvas');
+        const width = 640;
+        const height = 740;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        const qrBoxSize = 540;
+        const offsetX = (width - qrBoxSize) / 2;
+        const offsetY = 42;
+        const cellSize = qrBoxSize / count;
+
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < count; r += 1) {
+            for (let c = 0; c < count; c += 1) {
+                if (qr.isDark(r, c)) {
+                    ctx.fillRect(
+                        Math.floor(offsetX + c * cellSize),
+                        Math.floor(offsetY + r * cellSize),
+                        Math.ceil(cellSize),
+                        Math.ceil(cellSize)
+                    );
+                }
+            }
+        }
+
+        ctx.fillStyle = '#059669';
+        ctx.font = 'bold 28px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BakVakitGeldi', width / 2, 640);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 18px Inter, system-ui, sans-serif';
+        ctx.fillText(
+            qrState.mode === 'install'
+                ? 'Kamerayla Okut • Telefona Kur / İndir'
+                : 'Kamerayla Okut • Uygulamayı Aç',
+            width / 2,
+            675
+        );
+
+        const link = document.createElement('a');
+        link.download = qrState.mode === 'install' ? 'bakvakitgeldi-kur-qr.png' : 'bakvakitgeldi-qr.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast('QR Kod İndirildi ✓', 'PNG görseli cihazınıza kaydedildi.', 'emerald');
+        trackVercelEvent('QR_Download', { mode: qrState.mode });
+    } catch (e) {
+        showToast('İndirme Başarısız', 'QR kod görseli oluşturulamadı.', 'amber');
+    }
+}
+
+async function copyQrUrl() {
+    const targetUrl = getQrTargetUrl();
+    if (!targetUrl) {
+        showToast('Bağlantı Bulunamadı', 'Lütfen önce geçerli bir uygulama bağlantısı girin.', 'amber');
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(targetUrl);
+        showToast('Bağlantı Kopyalandı ✓', targetUrl, 'emerald');
+    } catch (e) {
+        showToast('Kopyalanamadı', targetUrl, 'amber');
+    }
+}
+
+async function shareQrUrl() {
+    const targetUrl = getQrTargetUrl();
+    if (!targetUrl) return;
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: 'BakVakitGeldi — Namaz, Vakit, Kıble & Zikirmatik',
+                text: 'BakVakitGeldi uygulamasını açmak veya ana ekrana kurmak için tıklayın:',
+                url: targetUrl
+            });
+            return;
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+        }
+    }
+    copyQrUrl();
+}
+
 // Tüm Ekranı Render Et
 function renderAll() {
     renderCalendarSection();
@@ -4490,6 +4781,7 @@ function renderAll() {
     syncFeedbackToggleButtonsUI();
     renderNotificationUI();
     renderStats();
+    renderQrShareUI();
 }
 
 // Event Listener Kurulumu
@@ -4888,6 +5180,93 @@ function setupEventListeners() {
         saveKazaCounts(true);
         renderKazaSection();
     });
+
+    // QR Kod ile Farklı Cihazda Aç / İndir Etkileşimleri
+    document.getElementById('headerQrBtn')?.addEventListener('click', openQrShareModal);
+    document.getElementById('pwaBannerQrBtn')?.addEventListener('click', () => {
+        setQrMode('install');
+        openQrShareModal();
+    });
+    document.getElementById('qrInlineEnlargeBtn')?.addEventListener('click', openQrShareModal);
+    document.getElementById('openQrModalBtn')?.addEventListener('click', openQrShareModal);
+    document.getElementById('closeQrModalBtn')?.addEventListener('click', closeQrShareModal);
+    document.getElementById('qrShareModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'qrShareModal') {
+            closeQrShareModal();
+        }
+    });
+
+    document.querySelectorAll('[data-qr-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            setQrMode(btn.getAttribute('data-qr-mode'));
+        });
+    });
+
+    document.getElementById('qrDownloadBtn')?.addEventListener('click', downloadQrPng);
+    document.getElementById('qrModalDownloadBtn')?.addEventListener('click', downloadQrPng);
+    document.getElementById('qrCopyUrlBtn')?.addEventListener('click', copyQrUrl);
+    document.getElementById('qrModalCopyBtn')?.addEventListener('click', copyQrUrl);
+    document.getElementById('qrNativeShareBtn')?.addEventListener('click', shareQrUrl);
+
+    document.getElementById('qrToggleCustomUrlBtn')?.addEventListener('click', () => {
+        const wrap = document.getElementById('qrCustomUrlWrap');
+        const input = document.getElementById('qrCustomUrlInput');
+        if (!wrap) return;
+        wrap.classList.toggle('hidden');
+        if (!wrap.classList.contains('hidden') && input) {
+            input.value = qrState.customBaseUrl || getDefaultQrBaseUrl();
+            input.focus();
+        }
+    });
+
+    const applyCustomQrUrl = () => {
+        const input = document.getElementById('qrCustomUrlInput');
+        if (!input) return;
+        const val = input.value.trim();
+        if (!val) {
+            qrState.customBaseUrl = '';
+            localStorage.removeItem(STORAGE_KEYS.QR_CUSTOM_URL);
+            document.getElementById('qrCustomUrlWrap')?.classList.add('hidden');
+            renderQrShareUI();
+            showToast('Varsayılan Bağlantı Aktif', 'QR kod mevcut uygulama adresine göre yenilendi.', 'emerald');
+            return;
+        }
+        if (!/^https?:\/\//i.test(val)) {
+            showToast('Geçersiz Bağlantı', 'Lütfen https:// ile başlayan geçerli bir bağlantı girin.', 'amber');
+            return;
+        }
+        qrState.customBaseUrl = val;
+        localStorage.setItem(STORAGE_KEYS.QR_CUSTOM_URL, val);
+        document.getElementById('qrCustomUrlWrap')?.classList.add('hidden');
+        renderQrShareUI();
+        showToast('QR Kod Güncellendi ✓', 'Yeni bağlantı için QR kod oluşturuldu.', 'emerald');
+    };
+
+    document.getElementById('qrApplyCustomUrlBtn')?.addEventListener('click', applyCustomQrUrl);
+    document.getElementById('qrCustomUrlInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            applyCustomQrUrl();
+        }
+    });
+
+    document.getElementById('qrWelcomeInstallBtn')?.addEventListener('click', () => {
+        closeQrInstallWelcomeModal();
+        triggerPwaInstall();
+    });
+    document.getElementById('qrWelcomeContinueBtn')?.addEventListener('click', closeQrInstallWelcomeModal);
+    document.getElementById('qrInstallWelcomeModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'qrInstallWelcomeModal') {
+            closeQrInstallWelcomeModal();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeQrShareModal();
+            closeQrInstallWelcomeModal();
+        }
+    });
 }
 
 // Başlat
@@ -4898,6 +5277,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadFromStorage();
     loadZikirState();
     loadSpecialDuasProgress();
+    loadQrCustomUrl();
     initCitySelect();
     updateQiblaForSelectedCity();
     initPWA();

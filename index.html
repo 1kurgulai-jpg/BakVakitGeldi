@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=19">
+    <link rel="manifest" href="manifest.json?v=20">
     <link rel="icon" type="image/png" href="logo.png?v=2">
     <link rel="shortcut icon" type="image/png" href="logo.png?v=2">
     <link rel="apple-touch-icon" href="logo.png?v=2">
@@ -54,8 +54,10 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Canvas Confetti (Quiz 5/5 Kutlaması İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+    <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=19">
+    <link rel="stylesheet" href="style.css?v=20">
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -102,11 +104,17 @@
                 <div class="relative flex items-center">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400 absolute left-2 pointer-events-none"></i>
                     <select id="citySelect" aria-label="81 İl Şehir Seçimi"
-                        class="pl-6 sm:pl-8 pr-5 sm:pr-6 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer transition w-[98px] sm:w-auto sm:max-w-[160px] truncate">
+                        class="pl-6 sm:pl-8 pr-5 sm:pr-6 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer transition w-[88px] sm:w-auto sm:max-w-[160px] truncate">
                         <!-- JS ile 81 İl alfabetik doldurulacak -->
                     </select>
                     <i data-lucide="chevron-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 absolute right-1.5 sm:right-2 pointer-events-none"></i>
                 </div>
+
+                <!-- QR Kod ile Farklı Cihazda Aç / İndir Üst Bar Kısayolu -->
+                <button id="headerQrBtn" type="button" title="QR Kod ile Başka Cihazda Aç veya İndir"
+                    class="p-2 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-500/20 transition-colors shrink-0">
+                    <i data-lucide="qr-code" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
 
                 <!-- Ana Ekrana Ekle (PWA) Üst Bar Kısayolu -->
                 <button id="headerInstallBtn" type="button" title="BakVakitGeldi Uygulamasını Ana Ekrana Ekle"
@@ -387,6 +395,11 @@
                         class="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
                         <i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i>
                         <span>Ana Ekrana Ekle</span>
+                    </button>
+                    <button id="pwaBannerQrBtn" type="button" title="Diğer Cihazlarda QR Kod ile Aç veya Kur"
+                        class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/15 transition flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+                        <span>QR Kod</span>
                     </button>
                     <button id="pwaBannerCloseBtn" type="button" title="Gizle"
                         class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0">
@@ -1253,6 +1266,102 @@
                     <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Firestore + IndexedDB Aktif</span>
                 </div>
             </div>
+
+            <!-- Başka Cihazda QR Kod ile Aç / İndir Kartı -->
+            <div id="qrShareCard" class="sm:col-span-2 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
+                    <!-- Sol: Yüksek Kontrastlı QR Kod Kutusu -->
+                    <div class="flex flex-col items-center gap-2 shrink-0">
+                        <button id="qrInlineEnlargeBtn" type="button" title="QR Kodu Büyüt"
+                            class="group relative p-3 rounded-2xl bg-white border-2 border-emerald-500/30 hover:border-emerald-500 shadow-md transition-all cursor-pointer">
+                            <div id="qrInlineCodeBox" class="w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center">
+                                <!-- JS tarafından canlı SVG QR kod üretilecek -->
+                            </div>
+                            <span class="mt-2 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-700">
+                                <i data-lucide="maximize-2" class="w-3 h-3 text-emerald-600"></i>
+                                <span>Büyütmek İçin Dokun</span>
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- Sağ: Açıklama, QR Mod Seçimi ve İşlem Butonları -->
+                    <div class="flex-1 w-full min-w-0 space-y-3 text-center sm:text-left">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    <i data-lucide="qr-code" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                                    <span>Farklı Cihazda QR Kod ile Aç / İndir</span>
+                                </h4>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                                    Linke Tıklamaya Gerek Yok
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                Telefon veya tablet kameranızla okutarak link yazmadan <strong>BakVakitGeldi</strong>'yi doğrudan açabilir veya ana ekrana uygulama olarak indirebilirsiniz.
+                            </p>
+                        </div>
+
+                        <!-- QR Mod Seçici (Aç / Kur & İndir) -->
+                        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/80">
+                            <button type="button" data-qr-mode="open"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition cursor-pointer">
+                                Uygulamayı Aç
+                            </button>
+                            <button type="button" data-qr-mode="install"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                                Telefona Kur / İndir
+                            </button>
+                        </div>
+
+                        <!-- Canlı Bağlantı Gösterimi & İsteğe Bağlı Düzenleme -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-left">
+                                <i data-lucide="link" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                                <code id="qrUrlPreviewText" class="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate flex-1 select-all">
+                                    bağlantı hazırlanıyor...
+                                </code>
+                                <button id="qrToggleCustomUrlBtn" type="button" title="Özel Canlı Link Gir"
+                                    class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-200/70 hover:bg-slate-300/70 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition shrink-0">
+                                    Düzenle
+                                </button>
+                            </div>
+
+                            <div id="qrCustomUrlWrap" class="hidden flex items-center gap-1.5">
+                                <input id="qrCustomUrlInput" type="url" placeholder="https://sizin-linkiniz.vercel.app/"
+                                    class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                <button id="qrApplyCustomUrlBtn" type="button"
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shrink-0">
+                                    Uygula
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Aksiyon Butonları -->
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+                            <button id="openQrModalBtn" type="button"
+                                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                <span>Tam Ekran QR</span>
+                            </button>
+                            <button id="qrDownloadBtn" type="button"
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i>
+                                <span>QR İndir (PNG)</span>
+                            </button>
+                            <button id="qrCopyUrlBtn" type="button"
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="copy" class="w-3.5 h-3.5 text-teal-500"></i>
+                                <span>Linki Kopyala</span>
+                            </button>
+                            <button id="qrNativeShareBtn" type="button"
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="share-2" class="w-3.5 h-3.5 text-amber-500"></i>
+                                <span>Paylaş</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- Genel İstatistik Özeti -->
@@ -1287,8 +1396,109 @@
         </div>
     </footer>
 
+    <!-- Tam Ekran QR Kod Modalı (Farklı Cihazda Aç & İndir) -->
+    <div id="qrShareModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 relative">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="qr-code" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="qrModalTitle" class="font-bold text-base text-slate-900 dark:text-white">
+                            QR Kod ile Aç veya İndir
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Diğer cihazın kamerasıyla okutmanız yeterli
+                        </p>
+                    </div>
+                </div>
+                <button id="closeQrModalBtn" type="button" aria-label="Kapat"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Mod Seçimi -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
+                <button type="button" data-qr-mode="open"
+                    class="px-3 py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition cursor-pointer">
+                    Uygulamayı Aç
+                </button>
+                <button type="button" data-qr-mode="install"
+                    class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                    Kur / İndir (?kur=1)
+                </button>
+            </div>
+
+            <!-- Büyük Yüksek Kontrastlı QR Alanı -->
+            <div class="flex flex-col items-center justify-center py-2">
+                <div class="p-4 rounded-3xl bg-white border-2 border-emerald-500/30 shadow-lg">
+                    <div id="qrModalCodeBox" class="w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                        <!-- JS tarafından büyük SVG QR kod üretilecek -->
+                    </div>
+                </div>
+                <p id="qrModalModeHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center leading-relaxed">
+                    Kamerayla okutulduğunda BakVakitGeldi doğrudan tarayıcıda açılır.
+                </p>
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 flex items-center gap-2">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                <code id="qrModalUrlText" class="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate flex-1 select-all">
+                    --
+                </code>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button id="qrModalDownloadBtn" type="button"
+                    class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>QR İndir (PNG)</span>
+                </button>
+                <button id="qrModalCopyBtn" type="button"
+                    class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="copy" class="w-4 h-4 text-teal-500"></i>
+                    <span>Linki Kopyala</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR İle İndir / Kurulum Karşılama Modalı (?kur=1 ile açıldığında görünür) -->
+    <div id="qrInstallWelcomeModal" role="dialog" aria-modal="true" aria-labelledby="qrInstallWelcomeTitle"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-emerald-500/30 rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 text-center">
+            <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-16 h-16 rounded-2xl mx-auto shadow-md border border-emerald-500/30 bg-white object-cover" />
+            <div class="space-y-1.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                    QR ile Hızlı Kurulum
+                </span>
+                <h3 id="qrInstallWelcomeTitle" class="font-extrabold text-lg text-slate-900 dark:text-white">
+                    BakVakitGeldi'yi Cihazına İndir
+                </h3>
+                <p id="qrInstallWelcomeDesc" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Uygulamayı ana ekranınıza ekleyerek uygulama simgesinden tam ekran ve çevrimdışı kullanabilirsiniz.
+                </p>
+            </div>
+
+            <div class="space-y-2 pt-1">
+                <button id="qrWelcomeInstallBtn" type="button"
+                    class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition flex items-center justify-center gap-2 shadow-md shadow-emerald-600/25 cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Ana Ekrana Ekle / İndir</span>
+                </button>
+                <button id="qrWelcomeContinueBtn" type="button"
+                    class="w-full px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
+                    Tarayıcıda Kullanmaya Devam Et
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=19"></script>
+    <script src="app.js?v=20"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';
