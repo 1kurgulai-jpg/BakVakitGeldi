@@ -2259,7 +2259,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=28', { updateViaCache: 'none' })
+            .register('./sw.js?v=29', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -4952,10 +4952,8 @@ function setupEventListeners() {
         renderKazaSection();
     });
 
-    // QR Kod ile Farklı Cihazda Aç Etkileşimleri
+    // QR Kod ile Farklı Cihazda Aç Modal Etkileşimleri (Üst Bar İkonu)
     document.getElementById('headerQrBtn')?.addEventListener('click', openQrShareModal);
-    document.getElementById('qrInlineEnlargeBtn')?.addEventListener('click', openQrShareModal);
-    document.getElementById('openQrModalBtn')?.addEventListener('click', openQrShareModal);
     document.getElementById('closeQrModalBtn')?.addEventListener('click', closeQrShareModal);
     document.getElementById('qrShareModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'qrShareModal') {
@@ -4969,53 +4967,8 @@ function setupEventListeners() {
         });
     });
 
-    document.getElementById('qrDownloadBtn')?.addEventListener('click', downloadQrPng);
     document.getElementById('qrModalDownloadBtn')?.addEventListener('click', downloadQrPng);
-    document.getElementById('qrCopyUrlBtn')?.addEventListener('click', copyQrUrl);
     document.getElementById('qrModalCopyBtn')?.addEventListener('click', copyQrUrl);
-    document.getElementById('qrNativeShareBtn')?.addEventListener('click', shareQrUrl);
-
-    document.getElementById('qrToggleCustomUrlBtn')?.addEventListener('click', () => {
-        const wrap = document.getElementById('qrCustomUrlWrap');
-        const input = document.getElementById('qrCustomUrlInput');
-        if (!wrap) return;
-        wrap.classList.toggle('hidden');
-        if (!wrap.classList.contains('hidden') && input) {
-            input.value = qrState.customBaseUrl || getDefaultQrBaseUrl();
-            input.focus();
-        }
-    });
-
-    const applyCustomQrUrl = () => {
-        const input = document.getElementById('qrCustomUrlInput');
-        if (!input) return;
-        const val = input.value.trim();
-        if (!val) {
-            qrState.customBaseUrl = '';
-            localStorage.removeItem(STORAGE_KEYS.QR_CUSTOM_URL);
-            document.getElementById('qrCustomUrlWrap')?.classList.add('hidden');
-            renderQrShareUI();
-            showToast('Varsayılan Bağlantı Aktif', 'QR kod mevcut uygulama adresine göre yenilendi.', 'emerald');
-            return;
-        }
-        if (!/^https?:\/\//i.test(val)) {
-            showToast('Geçersiz Bağlantı', 'Lütfen https:// ile başlayan geçerli bir bağlantı girin.', 'amber');
-            return;
-        }
-        qrState.customBaseUrl = val;
-        localStorage.setItem(STORAGE_KEYS.QR_CUSTOM_URL, val);
-        document.getElementById('qrCustomUrlWrap')?.classList.add('hidden');
-        renderQrShareUI();
-        showToast('QR Kod Güncellendi ✓', 'Yeni bağlantı için QR kod oluşturuldu.', 'emerald');
-    };
-
-    document.getElementById('qrApplyCustomUrlBtn')?.addEventListener('click', applyCustomQrUrl);
-    document.getElementById('qrCustomUrlInput')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            applyCustomQrUrl();
-        }
-    });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
