@@ -2112,7 +2112,12 @@ function renderKazaSection() {
     });
 
     const totalBadgeEl = document.getElementById('totalKazaBadge');
-    if (totalBadgeEl) totalBadgeEl.textContent = totalKaza;
+    if (totalBadgeEl) {
+        totalBadgeEl.textContent = totalKaza;
+        totalBadgeEl.className = totalKaza > 0
+            ? 'absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
+            : 'absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
+    }
     const statTotalKazaEl = document.getElementById('statTotalKaza');
     if (statTotalKazaEl) statTotalKazaEl.textContent = `${totalKaza} Vakit`;
 
@@ -2294,7 +2299,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=25', { updateViaCache: 'none' })
+            .register('./sw.js?v=26', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -4394,8 +4399,8 @@ function switchMainTab(tabName) {
         }
     };
 
-    const baseActiveClass = 'min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm flex items-center gap-1';
-    const baseInactiveClass = 'min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1';
+    const baseActiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
+    const baseInactiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];

@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=25">
+    <link rel="manifest" href="manifest.json?v=26">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=25">
+    <link rel="stylesheet" href="style.css?v=26">
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -156,49 +156,49 @@
             </div>
         </div>
 
-        <!-- En Üstte Sabitlenen Ana Sekmeler Çubuğu: 5 Vakit | Kaza | Kıble | Sure & Dua | Özel Dualar | Zekat | Zikirmatik | Dini Quiz -->
-        <nav aria-label="Ana Modüller" class="max-w-3xl w-full mx-auto px-3 sm:px-6 pb-2.5 pt-0.5">
-            <div id="mainTabsBar" class="w-full overflow-hidden bg-slate-200/80 dark:bg-slate-950/95 p-1 sm:p-1.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 grid grid-cols-4 sm:grid-cols-8 gap-1 sm:gap-1.5 shadow-inner">
+        <!-- En Üstte Sabitlenen Ana Sekmeler Çubuğu: 4 Sütun x 2 Satır Ferah Kart Butonlar -->
+        <nav aria-label="Ana Modüller" class="max-w-3xl w-full mx-auto px-2.5 sm:px-6 pb-3 pt-1">
+            <div id="mainTabsBar" class="w-full bg-slate-200/80 dark:bg-slate-950/95 p-1.5 sm:p-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 grid grid-cols-4 gap-1.5 sm:gap-2.5 shadow-inner">
                 <button id="tabDailyBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm flex items-center gap-1">
-                    <i data-lucide="list-checks" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0"></i>
-                    <span class="truncate">5 Vakit</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15">
+                    <i data-lucide="list-checks" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">5 Vakit</span>
                 </button>
                 <button id="tabKazaBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="history" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-                    <span class="truncate">Kaza</span>
-                    <span id="totalKazaBadge" class="px-1 py-0.2 text-[10px] rounded-full bg-slate-300/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">0</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <span id="totalKazaBadge" class="absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none">0</span>
+                    <i data-lucide="history" class="w-5 h-5 sm:w-6 sm:h-6 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Kaza</span>
                 </button>
                 <button id="tabQiblaBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="compass" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0"></i>
-                    <span class="truncate">Kıble</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="compass" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Kıble</span>
                 </button>
                 <button id="tabSurahsBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="book-open" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-500 shrink-0"></i>
-                    <span class="truncate">Sure & Dua</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="book-open" class="w-5 h-5 sm:w-6 sm:h-6 text-teal-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Sure & Dua</span>
                 </button>
                 <button id="tabSpecialDuasBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="heart-handshake" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-500 shrink-0"></i>
-                    <span class="truncate">Özel Dualar</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="heart-handshake" class="w-5 h-5 sm:w-6 sm:h-6 text-rose-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Özel Dualar</span>
                 </button>
                 <button id="tabZekatBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="coins" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0"></i>
-                    <span class="truncate">Zekat</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="coins" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Zekat</span>
                 </button>
                 <button id="tabZikirBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="fingerprint" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0"></i>
-                    <span class="truncate">Zikirmatik</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="fingerprint" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Zikirmatik</span>
                 </button>
                 <button id="tabQuizBtn" type="button"
-                    class="min-h-[38px] sm:min-h-[42px] min-w-0 justify-center px-1.5 sm:px-2 py-1.5 sm:py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0"></i>
-                    <span class="truncate">Dini Quiz</span>
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="sparkles" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Dini Quiz</span>
                 </button>
             </div>
         </nav>
@@ -1513,7 +1513,7 @@
     </div>
 
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=25"></script>
+    <script src="app.js?v=26"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';
