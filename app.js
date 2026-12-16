@@ -2299,7 +2299,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=26', { updateViaCache: 'none' })
+            .register('./sw.js?v=27', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -4399,8 +4399,8 @@ function switchMainTab(tabName) {
         }
     };
 
-    const baseActiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
-    const baseInactiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
+    const baseActiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
+    const baseInactiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];

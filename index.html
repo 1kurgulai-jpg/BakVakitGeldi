@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=26">
+    <link rel="manifest" href="manifest.json?v=27">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=26">
+    <link rel="stylesheet" href="style.css?v=27">
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -88,13 +88,13 @@
     <div id="toastContainer" class="app-toast-container fixed inset-x-3 sm:left-auto sm:right-5 z-50 flex flex-col gap-2 sm:w-full sm:max-w-sm pointer-events-none"></div>
 
     <!-- Üst Bar (Header — iPhone Çentik / Dynamic Island Safe Area Korumalı + Sabit Üst Sekmeler Menüsü) -->
-    <header class="app-header backdrop-blur-xl bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-        <div class="max-w-3xl w-full mx-auto px-3 sm:px-6 min-h-[54px] sm:min-h-[62px] py-1.5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2">
+    <header class="app-header w-full max-w-full overflow-x-hidden backdrop-blur-xl bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+        <div class="max-w-3xl w-full mx-auto px-2 sm:px-6 min-h-[52px] sm:min-h-[62px] py-1.5 sm:py-2 flex items-center justify-between gap-1 sm:gap-2 min-w-0">
             <!-- Logo & Başlık -->
-            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shadow-md border border-emerald-500/30 bg-white shrink-0" />
+            <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+                <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-cover shadow-md border border-emerald-500/30 bg-white shrink-0" />
                 <div class="min-w-0">
-                    <h1 class="font-extrabold text-base sm:text-xl tracking-tight leading-tight truncate">
+                    <h1 class="font-extrabold text-sm sm:text-xl tracking-tight leading-tight truncate">
                         <span class="bg-gradient-to-r from-emerald-500 via-teal-500 to-teal-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-500 bg-clip-text text-transparent">Bak</span><span class="text-slate-800 dark:text-white">VakitGeldi</span>
                     </h1>
                     <div class="flex items-center gap-1.5 mt-0.5 truncate">
@@ -110,35 +110,35 @@
                 </div>
             </div>
 
-            <!-- Sağ Kontroller: 81 İl Seçimi + Ana Ekrana Ekle + Ezan Bildirimi + Seri Rozeti + Tema -->
+            <!-- Sağ Kontroller: 81 İl Seçimi + QR + Ana Ekrana Ekle + Ezan Bildirimi + Seri Rozeti + Tema -->
             <div class="flex items-center gap-1 sm:gap-2 shrink-0">
                 <!-- 81 İl Seçme Menüsü -->
                 <div class="relative flex items-center">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400 absolute left-2 pointer-events-none"></i>
+                    <i data-lucide="map-pin" class="w-3 h-3 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400 absolute left-1.5 sm:left-2 pointer-events-none"></i>
                     <select id="citySelect" aria-label="81 İl Şehir Seçimi"
-                        class="pl-6 sm:pl-8 pr-5 sm:pr-6 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer transition w-[88px] sm:w-auto sm:max-w-[160px] truncate">
+                        class="pl-5 sm:pl-8 pr-4 sm:pr-6 py-1 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer transition w-[76px] sm:w-auto sm:max-w-[160px] truncate">
                         <!-- JS ile 81 İl alfabetik doldurulacak -->
                     </select>
-                    <i data-lucide="chevron-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 absolute right-1.5 sm:right-2 pointer-events-none"></i>
+                    <i data-lucide="chevron-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 absolute right-1 sm:right-2 pointer-events-none"></i>
                 </div>
 
                 <!-- QR Kod ile Farklı Cihazda Aç / İndir Üst Bar Kısayolu -->
                 <button id="headerQrBtn" type="button" title="QR Kod ile Başka Cihazda Aç veya İndir"
-                    class="p-2 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-500/20 transition-colors shrink-0">
+                    class="p-1.5 sm:p-2 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-500/20 transition-colors shrink-0">
                     <i data-lucide="qr-code" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
 
                 <!-- Ana Ekrana Ekle (PWA) Üst Bar Kısayolu -->
                 <button id="headerInstallBtn" type="button" title="BakVakitGeldi Uygulamasını Ana Ekrana Ekle"
-                    class="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-colors shrink-0">
+                    class="p-1.5 sm:p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-colors shrink-0">
                     <i data-lucide="download" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
 
                 <!-- Ezan Vakti Bildirim Butonu -->
                 <button id="notificationToggleBtn" type="button" title="Ezan Vakti Bildirimlerini Aç / Kapat"
-                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors relative shrink-0">
+                    class="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors relative shrink-0">
                     <i data-lucide="bell" id="bellIcon" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                    <span id="notifActiveDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+                    <span id="notifActiveDot" class="hidden absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
                 </button>
 
                 <!-- Seri (Streak) Rozeti -->
@@ -149,7 +149,7 @@
 
                 <!-- Tema Değiştirici -->
                 <button id="themeToggle" type="button" aria-label="Temayı Değiştir"
-                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0">
+                    class="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0">
                     <i data-lucide="sun" id="sunIcon" class="w-4 h-4 sm:w-5 sm:h-5 hidden"></i>
                     <i data-lucide="moon" id="moonIcon" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
@@ -157,46 +157,46 @@
         </div>
 
         <!-- En Üstte Sabitlenen Ana Sekmeler Çubuğu: 4 Sütun x 2 Satır Ferah Kart Butonlar -->
-        <nav aria-label="Ana Modüller" class="max-w-3xl w-full mx-auto px-2.5 sm:px-6 pb-3 pt-1">
-            <div id="mainTabsBar" class="w-full bg-slate-200/80 dark:bg-slate-950/95 p-1.5 sm:p-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 grid grid-cols-4 gap-1.5 sm:gap-2.5 shadow-inner">
+        <nav aria-label="Ana Modüller" class="max-w-3xl w-full mx-auto px-2 sm:px-6 pb-2.5 pt-1">
+            <div id="mainTabsBar" class="w-full bg-slate-200/80 dark:bg-slate-950/95 p-1 sm:p-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 grid grid-cols-4 gap-1 sm:gap-2.5 shadow-inner">
                 <button id="tabDailyBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15">
                     <i data-lucide="list-checks" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
                     <span class="whitespace-normal break-normal">5 Vakit</span>
                 </button>
                 <button id="tabKazaBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <span id="totalKazaBadge" class="absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none">0</span>
                     <i data-lucide="history" class="w-5 h-5 sm:w-6 sm:h-6 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Kaza</span>
                 </button>
                 <button id="tabQiblaBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <i data-lucide="compass" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Kıble</span>
                 </button>
                 <button id="tabSurahsBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <i data-lucide="book-open" class="w-5 h-5 sm:w-6 sm:h-6 text-teal-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Sure & Dua</span>
                 </button>
                 <button id="tabSpecialDuasBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <i data-lucide="heart-handshake" class="w-5 h-5 sm:w-6 sm:h-6 text-rose-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Özel Dualar</span>
                 </button>
                 <button id="tabZekatBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <i data-lucide="coins" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Zekat</span>
                 </button>
                 <button id="tabZikirBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <i data-lucide="fingerprint" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Zikirmatik</span>
                 </button>
                 <button id="tabQuizBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
                     <i data-lucide="sparkles" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Dini Quiz</span>
                 </button>
@@ -1513,7 +1513,7 @@
     </div>
 
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=26"></script>
+    <script src="app.js?v=27"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';

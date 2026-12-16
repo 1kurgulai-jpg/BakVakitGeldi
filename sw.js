@@ -4,14 +4,14 @@
  * - İnternet olmadığında çevrimdışı (Offline Cache) çalışmaya devam eder.
  */
 
-const CACHE_NAME = 'bakvakitgeldi-pwa-v26';
+const CACHE_NAME = 'bakvakitgeldi-pwa-v27';
 const CORE_ASSETS = [
     './',
     './index.html',
     './gizlilik.html',
-    './style.css?v=26',
-    './app.js?v=26',
-    './manifest.json?v=26',
+    './style.css?v=27',
+    './app.js?v=27',
+    './manifest.json?v=27',
     './logo.png?v=2',
     './icons/icon-96x96.png',
     './icons/icon-192x192.png',
