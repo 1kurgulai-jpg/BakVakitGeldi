@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "com.bakvakitgeldi.app",
       "sha256_cert_fingerprints": [
-        "B5:91:CC:D8:3B:E0:A2:11:7F:94:23:89:94:FD:F1:1E:76:BD:3E:6D:05:01:61:1C:6E:1F:82:83:8C:C2:17:0B"
+        "B5:91:CC:D8:3B:E0:A2:11:7F:94:23:89:94:FD:F1:1E:76:BD:3E:6D:05:01:61:1C:6E:1F:82:83:8C:C2:17:0B",
+        "E0:51:32:F6:EB:01:50:E3:0B:5C:23:F1:C2:E7:52:D3:F9:A1:B0:50:02:A7:58:2D:05:1B:ED:39:A5:7D:5B:0E"
       ]
     }
   }
