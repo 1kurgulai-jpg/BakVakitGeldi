@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bakvakitgeldi.app",
+      "sha256_cert_fingerprints": [
+        "B5:91:CC:D8:3B:E0:A2:11:7F:94:23:89:94:FD:F1:1E:76:BD:3E:6D:05:01:61:1C:6E:1F:82:83:8C:C2:17:0B"
+      ]
+    }
+  }
+]
