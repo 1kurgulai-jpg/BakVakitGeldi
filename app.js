@@ -21,6 +21,7 @@ const STORAGE_KEYS = {
     ZIKIR_STATE: 'bakvakitgeldi_zikir_state_v1',
     SPECIAL_DUAS_PROGRESS: 'bakvakitgeldi_special_duas_progress_v1',
     KAZA_RESET_V2: 'bakvakitgeldi_kaza_reset_v2',
+    KAZA_RESET_V3: 'bakvakitgeldi_kaza_reset_v3',
     KAZA_START_DATE: 'bakvakitgeldi_kaza_start_date_v2',
     QR_CUSTOM_URL: 'bakvakitgeldi_qr_custom_url_v1'
 };
@@ -459,7 +460,7 @@ function scheduleCloudSync() {
         dailyRecords: state.dailyRecords,
         kazaCounts: sanitizeKazaCounts(state.kazaCounts),
         kazaStartDate: state.kazaStartDate,
-        kazaResetVersion: 2,
+        kazaResetVersion: 3,
         selectedCity: state.selectedCity,
         updatedAt: state.updatedAt
     };
@@ -540,22 +541,22 @@ async function restoreFromCloudIfNeeded(showNotification = false) {
         || Object.values(state.kazaCounts).some((v) => v > 0);
 
     if (restoredPayload) {
-        const isCloudV2 = restoredPayload.kazaResetVersion === 2;
+        const isCloudV3 = restoredPayload.kazaResetVersion === 3;
         const cloudIsNewer = (restoredPayload.updatedAt || 0) > (state.updatedAt || 0);
-        if (isCloudV2 && (!localHasData || cloudIsNewer)) {
+        if (isCloudV3 && (!localHasData || cloudIsNewer)) {
             applyRestoredPayload(restoredPayload, showNotification || !localHasData);
             updateCloudStatusUI('synced', 'Bulut yedeğinden verileriniz otomatik geri yüklendi ✓');
             return;
         }
     }
 
-    // Eğer yerelde veri varsa veya buluttaki yedek eski sürümse bulut katmanlarını güncel v2 ile eşitle
+    // Eğer yerelde veri varsa veya buluttaki yedek eski sürümse bulut katmanlarını güncel v3 ile eşitle
     const syncPayload = {
         uuid: state.deviceUuid,
         dailyRecords: state.dailyRecords,
         kazaCounts: sanitizeKazaCounts(state.kazaCounts),
         kazaStartDate: state.kazaStartDate,
-        kazaResetVersion: 2,
+        kazaResetVersion: 3,
         selectedCity: state.selectedCity,
         updatedAt: state.updatedAt || Date.now()
     };
@@ -567,10 +568,12 @@ async function restoreFromCloudIfNeeded(showNotification = false) {
 
 function applyRestoredPayload(payload, notifyUser = false) {
     if (payload.dailyRecords && typeof payload.dailyRecords === 'object') {
-        state.dailyRecords = { ...state.dailyRecords, ...payload.dailyRecords };
-        saveDailyRecords(false);
+        if (payload.kazaResetVersion === 3) {
+            state.dailyRecords = { ...state.dailyRecords, ...payload.dailyRecords };
+            saveDailyRecords(false);
+        }
     }
-    if (payload.kazaResetVersion === 2 && payload.kazaCounts && typeof payload.kazaCounts === 'object') {
+    if (payload.kazaResetVersion === 3 && payload.kazaCounts && typeof payload.kazaCounts === 'object') {
         state.kazaCounts = sanitizeKazaCounts(payload.kazaCounts);
         saveKazaCounts(false);
     }
@@ -1248,20 +1251,10 @@ function loadFromStorage() {
             state.kazaStartDate = savedStartDate;
         }
 
-        // Kaza Borçlarının Sıfırlanması (v2): Eski birikmiş tüm kaza borçlarını ve Vitir kaydını sıfırla, bugünden itibaren takip başlat
-        const isKazaResetV2Done = localStorage.getItem(STORAGE_KEYS.KAZA_RESET_V2) === '1';
-        if (!isKazaResetV2Done) {
-            const now = new Date();
-            const todayKey = toDateKey(now);
-            const nowMinutes = now.getHours() * 60 + now.getMinutes();
-            const fallbackTimings = getFallbackTimings(state.selectedCity);
-            const endThresholds = {
-                sabah: timeStrToMinutes(fallbackTimings.gunes),
-                ogle: timeStrToMinutes(fallbackTimings.ikindi),
-                ikindi: timeStrToMinutes(fallbackTimings.aksam),
-                aksam: timeStrToMinutes(fallbackTimings.yatsi),
-                yatsi: 24 * 60 + 60
-            };
+        // Kaza Borçlarının Sıfırlanması (v3): Mevcut tüm kaza borçlarını sıfırla, bundan sonra yalnızca 'Kılmadım' seçildiğinde borç ekle
+        const isKazaResetV3Done = localStorage.getItem(STORAGE_KEYS.KAZA_RESET_V3) === '1';
+        if (!isKazaResetV3Done) {
+            const todayKey = toDateKey(new Date());
 
             state.kazaCounts = { sabah: 0, ogle: 0, ikindi: 0, aksam: 0, yatsi: 0 };
             state.kazaStartDate = todayKey;
@@ -1271,27 +1264,10 @@ function loadFromStorage() {
                 if (!rec) return;
                 rec.missed = { sabah: false, ogle: false, ikindi: false, aksam: false, yatsi: false };
                 rec.kazaAdded = { sabah: false, ogle: false, ikindi: false, aksam: false, yatsi: false };
-                if (dateKey === todayKey) {
-                    if (!rec.manualReset) rec.manualReset = {};
-                    Object.keys(endThresholds).forEach((pid) => {
-                        if (nowMinutes >= endThresholds[pid]) {
-                            rec.manualReset[pid] = true;
-                        }
-                    });
-                }
             });
 
-            if (!state.dailyRecords[todayKey]) {
-                const todayRec = getDayRecord(todayKey);
-                todayRec.manualReset = {};
-                Object.keys(endThresholds).forEach((pid) => {
-                    if (nowMinutes >= endThresholds[pid]) {
-                        todayRec.manualReset[pid] = true;
-                    }
-                });
-            }
-
             localStorage.setItem(STORAGE_KEYS.KAZA_RESET_V2, '1');
+            localStorage.setItem(STORAGE_KEYS.KAZA_RESET_V3, '1');
             localStorage.setItem(STORAGE_KEYS.KAZA_START_DATE, todayKey);
             localStorage.setItem(STORAGE_KEYS.DAILY_RECORDS, JSON.stringify(state.dailyRecords));
             localStorage.setItem(STORAGE_KEYS.KAZA_COUNTS, JSON.stringify(state.kazaCounts));
@@ -1719,68 +1695,28 @@ function getDayRecord(dateKey) {
     return state.dailyRecords[dateKey];
 }
 
-// Kılınmadan geçen vakitleri arka planda otomatik olarak Kaza Borçlarına ekle
+// Günlük kaydı hazırla: İşaretleme yapılmayan vakitler kılındı kabul edilir; yalnızca "Kılmadım" seçilirse kaza borcuna eklenir
 function autoSyncMissedPrayersToKaza() {
-    const now = new Date();
-    const todayKey = toDateKey(now);
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const todayTimings = state.todayTimings || state.selectedDateTimings || getFallbackTimings(state.selectedCity);
-
-    // Bugünün kaydının var olduğundan emin ol
+    const todayKey = toDateKey(new Date());
     getDayRecord(todayKey);
-
-    // Bugün vakti tamamen çıkmış olan namazların bitiş eşikleri (dakika cinsinden)
-    const todayEndThresholds = {
-        sabah: timeStrToMinutes(todayTimings.gunes),
-        ogle: timeStrToMinutes(todayTimings.ikindi),
-        ikindi: timeStrToMinutes(todayTimings.aksam),
-        aksam: timeStrToMinutes(todayTimings.yatsi),
-        yatsi: 24 * 60 + 60 // Yatsı vakti gün sonuna / imsaka kadar devam eder
-    };
-
-    let anyChanged = false;
-    const startDateKey = state.kazaStartDate || todayKey;
-
-    Object.keys(state.dailyRecords).forEach((dateKey) => {
-        if (dateKey < startDateKey) return; // Sıfırlama tarihinden önceki geçmiş günleri kaza hesabına dahil etme
-        if (dateKey > todayKey) return; // Gelecek günleri atla
-        const rec = getDayRecord(dateKey);
-
-        PRAYERS.forEach((p) => {
-            const pid = p.id;
-            const isPrayed = Boolean(rec.prayers[pid]);
-
-            if (isPrayed) return;
-
-            let windowPassed = false;
-            if (dateKey < todayKey) {
-                // Geçmiş günlerde kılınmamış tüm vakitler
-                windowPassed = true;
-            } else if (dateKey === todayKey) {
-                // Bugün vakti çıkmış ve henüz kılınmamış vakitler
-                const endMin = todayEndThresholds[pid];
-                if (typeof endMin === 'number' && nowMinutes >= endMin && !rec.manualReset?.[pid]) {
-                    windowPassed = true;
-                }
-            }
-
-            if (windowPassed && !rec.kazaAdded[pid]) {
-                rec.missed[pid] = true;
-                rec.kazaAdded[pid] = true;
-                state.kazaCounts[pid] = (state.kazaCounts[pid] || 0) + 1;
-                anyChanged = true;
-            }
-        });
-    });
-
-    if (anyChanged) {
-        saveDailyRecords(false);
-        saveKazaCounts(true);
-    }
 }
 
 function getCompletedCountForDate(dateKey) {
+    const todayKey = toDateKey(new Date());
+    if (dateKey > todayKey) return 0;
+
+    const startDateKey = state.kazaStartDate || todayKey;
     const record = state.dailyRecords[dateKey];
+
+    // Başlangıç tarihinden itibaren işaretleme yapılmayan (Kılmadım seçilmeyen) tüm vakitler kılındı sayılır
+    if (dateKey >= startDateKey) {
+        return PRAYERS.reduce((acc, p) => {
+            const isExplicitPrayed = Boolean(record?.prayers?.[p.id]);
+            const isExplicitMissed = !isExplicitPrayed && Boolean(record?.missed?.[p.id]);
+            return acc + (isExplicitMissed ? 0 : 1);
+        }, 0);
+    }
+
     if (!record || !record.prayers) return 0;
     return PRAYERS.reduce((acc, p) => acc + (record.prayers[p.id] ? 1 : 0), 0);
 }
@@ -1931,18 +1867,24 @@ function renderProgressBar() {
     }
 }
 
-// 5 Vakit Namaz Listesini Render Et (Kıldım / Kılmadım Çift Buton & Otomatik Kaza Entegrasyonlu)
+// 5 Vakit Namaz Listesini Render Et (Kıldım / Kılmadım Çift Buton & İşaretlenmeyen Vakitler Varsayılan Kılındı)
 function renderPrayerList(changedPrayerId = null) {
     const container = document.getElementById('prayerList');
     const record = getDayRecord(state.selectedDate);
     const timings = state.selectedDateTimings || getFallbackTimings(state.selectedCity);
-    const isTodaySelected = state.selectedDate === toDateKey(new Date());
+    const todayKey = toDateKey(new Date());
+    const startDateKey = state.kazaStartDate || todayKey;
+    const isTodaySelected = state.selectedDate === todayKey;
+    const isFutureDate = state.selectedDate > todayKey;
+    const isDefaultPrayedEligible = !isFutureDate && state.selectedDate >= startDateKey;
 
     container.innerHTML = '';
 
     PRAYERS.forEach((prayer) => {
-        const isPrayed = Boolean(record.prayers[prayer.id]);
-        const isMissed = !isPrayed && Boolean(record.missed?.[prayer.id]);
+        const isExplicitPrayed = Boolean(record.prayers[prayer.id]);
+        const isMissed = !isExplicitPrayed && Boolean(record.missed?.[prayer.id]);
+        const isDefaultPrayed = !isExplicitPrayed && !isMissed && isDefaultPrayedEligible;
+        const isPrayed = isExplicitPrayed || isDefaultPrayed;
         const isKazaAdded = Boolean(record.kazaAdded?.[prayer.id]);
         const mode = record.mode?.[prayer.id] || 'eda';
         const isJustChanged = changedPrayerId === prayer.id;
@@ -1957,12 +1899,14 @@ function renderPrayerList(changedPrayerId = null) {
         card.className = `group relative rounded-2xl p-4 sm:p-5 border transition-all duration-200 ${
             isJustChanged ? 'prayer-card-completed' : ''
         } ${
-            isPrayed
+            isExplicitPrayed
                 ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-500/70 dark:border-emerald-500/60 shadow-sm shadow-emerald-500/10'
+                : isDefaultPrayed
+                ? isCurrentActivePrayer
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-500 dark:border-emerald-500/80 ring-2 ring-emerald-500/15 shadow-md'
+                    : 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-500/40 dark:border-emerald-500/40 shadow-sm'
                 : isMissed
                 ? 'bg-rose-50/85 dark:bg-rose-950/30 border-rose-500/70 dark:border-rose-500/60 shadow-sm shadow-rose-500/10'
-                : isCurrentActivePrayer
-                ? 'bg-white dark:bg-slate-900 border-emerald-500 dark:border-emerald-500/80 ring-2 ring-emerald-500/15 shadow-md'
                 : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm'
         }`;
 
@@ -1974,8 +1918,6 @@ function renderPrayerList(changedPrayerId = null) {
                             ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
                             : isMissed
                             ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
-                            : isCurrentActivePrayer
-                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-emerald-500/10 group-hover:text-emerald-500'
                     }">
                         <i data-lucide="${isPrayed ? 'check-circle-2' : isMissed ? 'x-circle' : prayer.icon}" class="w-6 h-6"></i>
@@ -2023,10 +1965,12 @@ function renderPrayerList(changedPrayerId = null) {
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                             }">
                                 ${
-                                    isPrayed
+                                    isExplicitPrayed
                                         ? mode === 'kaza'
                                             ? '✓ Kaza İle Kılındı'
                                             : '✓ Kılındı'
+                                        : isDefaultPrayed
+                                        ? '✓ Kılındı (Varsayılan)'
                                         : isMissed
                                         ? isKazaAdded
                                             ? '✕ Kılınmadı • Kaza Borcuna Eklendi (+1)'
@@ -2049,7 +1993,7 @@ function renderPrayerList(changedPrayerId = null) {
 
                 <div class="flex flex-wrap items-center gap-2 self-end sm:self-center w-full sm:w-auto justify-end">
                     ${
-                        isPrayed
+                        isExplicitPrayed
                             ? `
                         <button type="button" data-mode-toggle="${prayer.id}"
                             title="Vaktinde (Eda) veya Kaza olarak değiştir"
@@ -2070,8 +2014,10 @@ function renderPrayerList(changedPrayerId = null) {
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isPrayed}"
                         class="flex-1 sm:flex-initial min-w-[112px] px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
-                            isPrayed
+                            isExplicitPrayed
                                 ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/35 ring-2 ring-emerald-400/60 border border-emerald-400'
+                                : isDefaultPrayed
+                                ? 'bg-emerald-500/90 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/20 border border-emerald-400/70'
                                 : 'bg-slate-100 hover:bg-emerald-500 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-500 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
                         <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
@@ -2177,10 +2123,26 @@ function renderKazaSection() {
 
 // Genel İstatistikleri Güncelle
 function renderStats() {
+    const today = new Date();
+    const todayKey = toDateKey(today);
+    const startDateKey = state.kazaStartDate || todayKey;
+
+    const trackedDates = new Set(Object.keys(state.dailyRecords));
+    if (startDateKey <= todayKey) {
+        const cursor = parseDateKey(startDateKey);
+        const end = parseDateKey(todayKey);
+        let guard = 0;
+        while (cursor <= end && guard < 36500) {
+            trackedDates.add(toDateKey(cursor));
+            cursor.setDate(cursor.getDate() + 1);
+            guard += 1;
+        }
+    }
+
     let totalPrayed = 0;
     let perfectDays = 0;
 
-    Object.keys(state.dailyRecords).forEach((dateKey) => {
+    trackedDates.forEach((dateKey) => {
         const count = getCompletedCountForDate(dateKey);
         totalPrayed += count;
         if (count === 5) {
@@ -2188,7 +2150,6 @@ function renderStats() {
         }
     });
 
-    const today = new Date();
     let last7Completed = 0;
     for (let i = 0; i < 7; i++) {
         const d = new Date(today);
@@ -2202,7 +2163,7 @@ function renderStats() {
     if (getCompletedCountForDate(toDateKey(checkDate)) < 5) {
         checkDate.setDate(checkDate.getDate() - 1);
     }
-    while (getCompletedCountForDate(toDateKey(checkDate)) === 5) {
+    while (streak < 36500 && getCompletedCountForDate(toDateKey(checkDate)) === 5) {
         streak += 1;
         checkDate.setDate(checkDate.getDate() - 1);
     }
@@ -2333,7 +2294,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=23', { updateViaCache: 'none' })
+            .register('./sw.js?v=24', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
