@@ -2294,7 +2294,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=24', { updateViaCache: 'none' })
+            .register('./sw.js?v=25', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
