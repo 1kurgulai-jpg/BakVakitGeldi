@@ -2333,7 +2333,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=20', { updateViaCache: 'none' })
+            .register('./sw.js?v=21', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -5288,6 +5288,10 @@ document.addEventListener('DOMContentLoaded', () => {
     startBackgroundNotificationWorker();
     autoSyncMissedPrayersToKaza();
     renderAll();
+    const initialTabParam = new URLSearchParams(window.location.search).get('tab');
+    if (initialTabParam && ['daily', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz'].includes(initialTabParam)) {
+        switchMainTab(initialTabParam);
+    }
     updateLiveClockAndCountdown();
     setInterval(updateLiveClockAndCountdown, 1000);
     syncPrayerTimings(false);

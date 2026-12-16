@@ -1,27 +1,122 @@
 {
+  "id": "/",
   "name": "BakVakitGeldi — Dijital Namaz Takibi ve Kıble Rehberi",
   "short_name": "BakVakitGeldi",
-  "description": "81 İl Resmi Diyanet Namaz Vakitleri, Günlük 5 Vakit Takip, Kaza Çetelesi, Kıble Pusulası ve Ezan Bildirimleri.",
+  "description": "81 İl Resmi Diyanet Namaz Vakitleri, Günlük 5 Vakit Takip, Kaza Çetelesi, Kıble Pusulası, Dijital Zikirmatik ve Ezan Bildirimleri.",
   "lang": "tr-TR",
-  "start_url": "./index.html",
-  "scope": "./",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#020617",
   "theme_color": "#059669",
   "categories": ["lifestyle", "productivity", "utilities"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
   "icons": [
     {
-      "src": "logo.png?v=2",
+      "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "logo.png?v=2",
+      "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/desktop-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "BakVakitGeldi Masaüstü Namaz Vakitleri ve Takip Ekranı"
+    },
+    {
+      "src": "/screenshots/mobile-narrow.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "BakVakitGeldi Mobil Vakitler, Geri Sayım ve Haftalık Takip"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "5 Vakit Takip",
+      "short_name": "5 Vakit",
+      "description": "Günün 5 vakit namazını ve Diyanet vakitlerini aç",
+      "url": "/?tab=daily",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kaza Çetelesi",
+      "short_name": "Kaza",
+      "description": "Kaza namazı borç ve düşme ekranını aç",
+      "url": "/?tab=kaza",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kıble Pusulası",
+      "short_name": "Kıble",
+      "description": "Canlı Kıble pusulasını aç",
+      "url": "/?tab=qibla",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Dijital Zikirmatik",
+      "short_name": "Zikirmatik",
+      "description": "Bağımsız hafızalı Dijital Zikirmatik ekranını aç",
+      "url": "/?tab=zikir",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

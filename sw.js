@@ -4,14 +4,20 @@
  * - İnternet olmadığında çevrimdışı (Offline Cache) çalışmaya devam eder.
  */
 
-const CACHE_NAME = 'bakvakitgeldi-pwa-v20';
+const CACHE_NAME = 'bakvakitgeldi-pwa-v21';
 const CORE_ASSETS = [
     './',
     './index.html',
-    './style.css?v=20',
-    './app.js?v=20',
-    './manifest.json?v=20',
-    './logo.png?v=2'
+    './style.css?v=21',
+    './app.js?v=21',
+    './manifest.json?v=21',
+    './logo.png?v=2',
+    './icon.svg',
+    './icons/icon-96x96.png',
+    './icons/icon-192x192.png',
+    './icons/icon-512x512.png',
+    './icons/icon-maskable-192x192.png',
+    './icons/icon-maskable-512x512.png'
 ];
 
 let swPrayerSchedule = null;
