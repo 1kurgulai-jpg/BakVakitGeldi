@@ -1841,32 +1841,6 @@ function renderCalendarSection() {
     }
 }
 
-// Günlük İlerleme Çubuğunu Güncelle
-function renderProgressBar() {
-    const completedCount = getCompletedCountForDate(state.selectedDate);
-    const totalCount = PRAYERS.length;
-    const percentage = Math.round((completedCount / totalCount) * 100);
-
-    document.getElementById('progressSubtext').textContent = `${totalCount}'te ${completedCount} kılındı - %${percentage}`;
-    document.getElementById('progressRatioText').textContent = `${totalCount}'te ${completedCount}`;
-    document.getElementById('progressPercentText').textContent = `%${percentage}`;
-    document.getElementById('progressBarFill').style.width = `${percentage}%`;
-
-    const completionBadge = document.getElementById('completionBadge');
-    const quoteEl = document.getElementById('motivationalQuote');
-
-    if (completedCount === 5) {
-        completionBadge.classList.remove('hidden');
-        quoteEl.textContent = 'Maşallah! Bugünün 5 vakit namazını eksiksiz tamamladınız. Allah kabul etsin.';
-    } else if (completedCount >= 3) {
-        completionBadge.classList.add('hidden');
-        quoteEl.textContent = `Harika gidiyorsun! Geriye sadece ${5 - completedCount} vakit kaldı.`;
-    } else {
-        completionBadge.classList.add('hidden');
-        quoteEl.textContent = '"Muhakkak ki namaz, müminler üzerine vakitleri belirlenmiş bir farzdır." (Nisâ, 103)';
-    }
-}
-
 // 5 Vakit Namaz Listesini Render Et (Kıldım / Kılmadım Çift Buton & İşaretlenmeyen Vakitler Varsayılan Kılındı)
 function renderPrayerList(changedPrayerId = null) {
     const container = document.getElementById('prayerList');
@@ -2249,7 +2223,6 @@ function setPrayerDecision(prayerId, decision) {
     saveDailyRecords(true);
     trackVercelEvent('Prayer_Decision', { prayer: prayerId, status: decision, city: state.selectedCity });
     renderCalendarSection();
-    renderProgressBar();
     renderPrayerList(prayerId);
     renderKazaSection();
     renderStats();
@@ -2272,23 +2245,10 @@ function togglePrayerMode(prayerId) {
 }
 
 // ============================================================================
-// 5. PWA (ANA EKRANA EKLEME) & SERVICE WORKER YÖNETİMİ
+// 5. SERVICE WORKER YÖNETİMİ
 // ============================================================================
 
-let deferredInstallPrompt = null;
-
-function isRunningStandalone() {
-    return (
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.navigator.standalone === true
-    );
-}
-
 function initPWA() {
-    const banner = document.getElementById('pwaInstallBanner');
-    const headerBtn = document.getElementById('headerInstallBtn');
-    const bannerSubtext = document.getElementById('pwaBannerSubtext');
-
     // Service Worker Kaydı & Ana Ekran PWA Anlık Güncelleme Senkronizasyonu
     if ('serviceWorker' in navigator) {
         let refreshing = false;
@@ -2299,7 +2259,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=27', { updateViaCache: 'none' })
+            .register('./sw.js?v=28', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -2326,89 +2286,6 @@ function initPWA() {
                 });
             })
             .catch(() => null);
-    }
-
-    // Zaten uygulama olarak (Ana Ekrandan) açıldıysa kurulum çubuğunu gizle
-    if (isRunningStandalone()) {
-        banner?.classList.add('hidden');
-        headerBtn?.classList.add('hidden');
-        return;
-    }
-
-    // Kullanıcı daha önce çubuğu kapattıysa gizle (üst bardaki buton kalır)
-    const urlParams = new URLSearchParams(window.location.search);
-    const isQrInstallRequested = urlParams.get('kur') === '1';
-
-    if (isQrInstallRequested) {
-        try {
-            localStorage.removeItem(STORAGE_KEYS.PWA_BANNER_DISMISSED);
-            const cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('kur');
-            window.history.replaceState({}, '', cleanUrl.toString());
-        } catch (e) {
-            // ignore
-        }
-        banner?.classList.remove('hidden');
-        setTimeout(() => {
-            openQrInstallWelcomeModal();
-        }, 250);
-    } else if (localStorage.getItem(STORAGE_KEYS.PWA_BANNER_DISMISSED) === '1') {
-        banner?.classList.add('hidden');
-    }
-
-    // iOS Safari kontrolü (kullanıcıya özel bilgi metni)
-    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    if (isIos && bannerSubtext) {
-        bannerSubtext.textContent = 'Safari\'de Paylaş butonuna basıp "Ana Ekrana Ekle" seçeneğiyle uygulama olarak kurun.';
-    }
-
-    // Chrome / Android / Edge yerel kurulum istemini yakala
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        if (localStorage.getItem(STORAGE_KEYS.PWA_BANNER_DISMISSED) !== '1') {
-            banner?.classList.remove('hidden');
-        }
-        headerBtn?.classList.remove('hidden');
-        const welcomeBtnSpan = document.querySelector('#qrWelcomeInstallBtn span');
-        if (welcomeBtnSpan) {
-            welcomeBtnSpan.textContent = 'Hemen İndir / Ana Ekrana Ekle';
-        }
-    });
-
-    window.addEventListener('appinstalled', () => {
-        deferredInstallPrompt = null;
-        banner?.classList.add('hidden');
-        headerBtn?.classList.add('hidden');
-        closeQrInstallWelcomeModal();
-        showToast('BakVakitGeldi Kuruldu!', 'Uygulama ana ekranınıza başarıyla eklendi.', 'emerald');
-    });
-}
-
-async function triggerPwaInstall() {
-    if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice.outcome === 'accepted') {
-            deferredInstallPrompt = null;
-            document.getElementById('pwaInstallBanner')?.classList.add('hidden');
-        }
-        return;
-    }
-
-    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    if (isIos) {
-        showToast(
-            'iPhone / iPad Ana Ekrana Ekleme',
-            'Safari alt menüsündeki Paylaş [↑] simgesine dokunun ve "Ana Ekrana Ekle" seçeneğini seçin.',
-            'emerald'
-        );
-    } else {
-        showToast(
-            'Ana Ekrana Ekleme',
-            'Tarayıcınızın sağ üst menüsünden (⋮) "Ana ekrana ekle" veya "Uygulamayı yükle" seçeneğine dokunun.',
-            'emerald'
-        );
     }
 }
 
@@ -4608,31 +4485,6 @@ function closeQrShareModal() {
     modal.classList.remove('flex');
 }
 
-function openQrInstallWelcomeModal() {
-    const modal = document.getElementById('qrInstallWelcomeModal');
-    const descEl = document.getElementById('qrInstallWelcomeDesc');
-    if (!modal) return;
-
-    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    if (descEl && isIos) {
-        descEl.textContent =
-            'iPhone/iPad cihazınıza kurmak için aşağıdaki butona basabilir veya Safari\'de Paylaş simgesinden "Ana Ekrana Ekle" seçeneğini seçebilirsiniz.';
-    }
-
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-}
-
-function closeQrInstallWelcomeModal() {
-    const modal = document.getElementById('qrInstallWelcomeModal');
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-}
-
 function downloadQrPng() {
     const targetUrl = getQrTargetUrl();
     if (!targetUrl) {
@@ -4741,7 +4593,6 @@ async function shareQrUrl() {
 // Tüm Ekranı Render Et
 function renderAll() {
     renderCalendarSection();
-    renderProgressBar();
     renderSixTimingsGrid();
     renderPrayerList();
     renderKazaSection();
@@ -4760,14 +4611,6 @@ function renderAll() {
 function setupEventListeners() {
     // Tema Değiştirici
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
-
-    // PWA Ana Ekrana Ekle Butonları
-    document.getElementById('pwaInstallActionBtn')?.addEventListener('click', triggerPwaInstall);
-    document.getElementById('headerInstallBtn')?.addEventListener('click', triggerPwaInstall);
-    document.getElementById('pwaBannerCloseBtn')?.addEventListener('click', () => {
-        document.getElementById('pwaInstallBanner')?.classList.add('hidden');
-        localStorage.setItem(STORAGE_KEYS.PWA_BANNER_DISMISSED, '1');
-    });
 
     // 81 İl Seçici
     document.getElementById('citySelect').addEventListener('change', (e) => {
@@ -4852,50 +4695,6 @@ function setupEventListeners() {
 
     document.getElementById('todayBtn').addEventListener('click', () => {
         setSelectedDate(toDateKey(new Date()));
-    });
-
-    // Tümünü Kılındı İşaretle & Sıfırla
-    document.getElementById('markAllDoneBtn').addEventListener('click', () => {
-        const record = getDayRecord(state.selectedDate);
-        let kazaChanged = false;
-        PRAYERS.forEach((p) => {
-            record.prayers[p.id] = true;
-            record.missed[p.id] = false;
-            if (!record.mode) record.mode = {};
-            if (!record.mode[p.id]) record.mode[p.id] = 'eda';
-            if (record.kazaAdded[p.id]) {
-                state.kazaCounts[p.id] = Math.max(0, (state.kazaCounts[p.id] || 0) - 1);
-                record.kazaAdded[p.id] = false;
-                kazaChanged = true;
-            }
-        });
-        if (kazaChanged) {
-            saveKazaCounts(false);
-        }
-        playSoftCheckSound();
-        saveDailyRecords(true);
-        renderAll();
-    });
-
-    document.getElementById('resetDayBtn').addEventListener('click', () => {
-        const record = getDayRecord(state.selectedDate);
-        let kazaChanged = false;
-        if (!record.manualReset) record.manualReset = {};
-        PRAYERS.forEach((p) => {
-            record.prayers[p.id] = false;
-            record.missed[p.id] = false;
-            record.manualReset[p.id] = true;
-            if (record.kazaAdded[p.id]) {
-                state.kazaCounts[p.id] = Math.max(0, (state.kazaCounts[p.id] || 0) - 1);
-                record.kazaAdded[p.id] = false;
-                kazaChanged = true;
-            }
-        });
-        if (kazaChanged) {
-            saveKazaCounts(false);
-        }
-        saveDailyRecords(true);
-        renderAll();
     });
 
     // Namaz Kartları Tıklama (Kıldım / Kılmadım & Eda / Kaza Modu)
@@ -5153,12 +4952,8 @@ function setupEventListeners() {
         renderKazaSection();
     });
 
-    // QR Kod ile Farklı Cihazda Aç / İndir Etkileşimleri
+    // QR Kod ile Farklı Cihazda Aç Etkileşimleri
     document.getElementById('headerQrBtn')?.addEventListener('click', openQrShareModal);
-    document.getElementById('pwaBannerQrBtn')?.addEventListener('click', () => {
-        setQrMode('install');
-        openQrShareModal();
-    });
     document.getElementById('qrInlineEnlargeBtn')?.addEventListener('click', openQrShareModal);
     document.getElementById('openQrModalBtn')?.addEventListener('click', openQrShareModal);
     document.getElementById('closeQrModalBtn')?.addEventListener('click', closeQrShareModal);
@@ -5222,21 +5017,9 @@ function setupEventListeners() {
         }
     });
 
-    document.getElementById('qrWelcomeInstallBtn')?.addEventListener('click', () => {
-        closeQrInstallWelcomeModal();
-        triggerPwaInstall();
-    });
-    document.getElementById('qrWelcomeContinueBtn')?.addEventListener('click', closeQrInstallWelcomeModal);
-    document.getElementById('qrInstallWelcomeModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'qrInstallWelcomeModal') {
-            closeQrInstallWelcomeModal();
-        }
-    });
-
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeQrShareModal();
-            closeQrInstallWelcomeModal();
         }
     });
 }
