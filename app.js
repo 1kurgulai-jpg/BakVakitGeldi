@@ -2333,7 +2333,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=21', { updateViaCache: 'none' })
+            .register('./sw.js?v=22', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -4501,6 +4501,8 @@ function trackVercelEvent(eventName, data = {}) {
 // 11. FARKLI CİHAZLARDA AÇ & İNDİR (QR KOD MODÜLÜ)
 // ============================================================================
 
+const CANONICAL_APP_URL = 'https://bakvakitgeldi.com/';
+
 const qrState = {
     mode: 'open', // 'open' | 'install'
     customBaseUrl: ''
@@ -4519,10 +4521,14 @@ function loadQrCustomUrl() {
 
 function getDefaultQrBaseUrl() {
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        const host = (window.location.hostname || '').toLowerCase();
+        if (host.endsWith('.vercel.app') || host === 'bakvakitgeldi.com' || host === 'www.bakvakitgeldi.com') {
+            return CANONICAL_APP_URL;
+        }
         const cleanPath = (window.location.pathname || '/').replace(/\/index\.html$/i, '/');
         return `${window.location.origin}${cleanPath}`;
     }
-    return '';
+    return CANONICAL_APP_URL;
 }
 
 function getQrTargetUrl() {

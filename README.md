@@ -1,5 +1,7 @@
 # 🌙 BakVakitGeldi — Namaz, Vakit, Kıble & Kaza Takip Uygulaması
 
+🌐 **Canlı Uygulama:** [https://bakvakitgeldi.com](https://bakvakitgeldi.com)
+
 Modern, mobil uyumlu (responsive), koyu/açık tema destekli ve resmi Diyanet namaz vakitleri entegrasyonuna sahip **Günlük Namaz, Kıble ve Kaza Takip** web uygulaması.
 
 ## ✨ Özellikler

@@ -1,7 +1,8 @@
 {
   "name": "bakvakitgeldi",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "private": true,
+  "homepage": "https://bakvakitgeldi.com",
   "description": "BakVakitGeldi — 81 İl Diyanet Namaz Vakitleri, Kaza Takibi, Kıble Pusulası, Zekat, Zikirmatik & Dini Quiz Uygulaması",
   "dependencies": {
     "@vercel/analytics": "^1.5.0"

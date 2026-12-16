@@ -5,7 +5,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/(sw\\.js|index\\.html)",
+      "source": "/(sw\\.js|index\\.html|manifest\\.json)",
       "headers": [
         {
           "key": "Cache-Control",
