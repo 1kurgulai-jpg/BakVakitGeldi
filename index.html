@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=29">
+    <link rel="manifest" href="manifest.json?v=30">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=29">
+    <link rel="stylesheet" href="style.css?v=30">
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -110,16 +110,24 @@
                 </div>
             </div>
 
-            <!-- Sağ Kontroller: 81 İl Seçimi + QR + Ana Ekrana Ekle + Ezan Bildirimi + Seri Rozeti + Tema -->
+            <!-- Sağ Kontroller: 81 İl Seçimi + Konumumu Bul + QR + Ezan Bildirimi + Seri Rozeti + Tema -->
             <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-                <!-- 81 İl Seçme Menüsü -->
-                <div class="relative flex items-center">
-                    <i data-lucide="map-pin" class="w-3 h-3 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400 absolute left-1.5 sm:left-2 pointer-events-none"></i>
-                    <select id="citySelect" aria-label="81 İl Şehir Seçimi"
-                        class="pl-5 sm:pl-8 pr-4 sm:pr-6 py-1 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer transition w-[76px] sm:w-auto sm:max-w-[160px] truncate">
-                        <!-- JS ile 81 İl alfabetik doldurulacak -->
-                    </select>
-                    <i data-lucide="chevron-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 absolute right-1 sm:right-2 pointer-events-none"></i>
+                <!-- 81 İl Seçme Menüsü + Yedek Konumumu Bul Butonu -->
+                <div class="flex items-center gap-1">
+                    <div class="relative flex items-center">
+                        <i data-lucide="map-pin" class="w-3 h-3 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400 absolute left-1.5 sm:left-2 pointer-events-none"></i>
+                        <select id="citySelect" aria-label="81 İl Şehir Seçimi"
+                            class="pl-5 sm:pl-8 pr-4 sm:pr-6 py-1 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer transition w-[68px] sm:w-auto sm:max-w-[155px] truncate">
+                            <!-- JS ile 81 İl alfabetik doldurulacak -->
+                        </select>
+                        <i data-lucide="chevron-down" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 absolute right-1 sm:right-2 pointer-events-none"></i>
+                    </div>
+
+                    <button id="headerLocateBtn" type="button" title="Konumumu Bul (GPS ile Şehrimi Otomatik Ayarla)" aria-label="Konumumu Bul"
+                        class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-colors shrink-0 flex items-center gap-1 cursor-pointer">
+                        <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden md:inline text-xs font-semibold whitespace-nowrap">Konumumu Bul</span>
+                    </button>
                 </div>
 
                 <!-- QR Kod ile Farklı Cihazda Aç Üst Bar Kısayolu -->
@@ -1293,8 +1301,39 @@
         </div>
     </div>
 
+    <!-- İlk Açılış Konum İzni Karşılama Modalı (Yaşlı Kullanıcı Dostu Büyük Yazılı) -->
+    <div id="locationPromptModal" role="dialog" aria-modal="true" aria-labelledby="locationPromptTitle"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border-2 border-emerald-500/35 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5 text-center">
+            <div class="w-16 h-16 rounded-2xl mx-auto bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                <i data-lucide="map-pin" class="w-8 h-8"></i>
+            </div>
+
+            <div class="space-y-2.5">
+                <h3 id="locationPromptTitle" class="font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">
+                    Şehrinizi Otomatik Bulalım mı?
+                </h3>
+                <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Bulunduğunuz yerin Diyanet namaz vakitlerini ve kıble yönünü otomatik ayarlamak için konum izni verebilirsiniz.
+                </p>
+            </div>
+
+            <div class="space-y-3 pt-1">
+                <button id="locationAllowBtn" type="button"
+                    class="w-full min-h-[56px] px-5 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-base sm:text-lg font-extrabold transition flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/25 cursor-pointer">
+                    <i data-lucide="locate-fixed" class="w-5 h-5 shrink-0"></i>
+                    <span id="locationAllowBtnText">Evet, Konumumu Bul</span>
+                </button>
+                <button id="locationManualBtn" type="button"
+                    class="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-base font-semibold transition cursor-pointer">
+                    Kendim Seçeceğim
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=29"></script>
+    <script src="app.js?v=30"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';

@@ -23,7 +23,8 @@ const STORAGE_KEYS = {
     KAZA_RESET_V2: 'bakvakitgeldi_kaza_reset_v2',
     KAZA_RESET_V3: 'bakvakitgeldi_kaza_reset_v3',
     KAZA_START_DATE: 'bakvakitgeldi_kaza_start_date_v2',
-    QR_CUSTOM_URL: 'bakvakitgeldi_qr_custom_url_v1'
+    QR_CUSTOM_URL: 'bakvakitgeldi_qr_custom_url_v1',
+    LOCATION_PROMPT_DONE: 'bakvakitgeldi_location_prompt_done_v1'
 };
 
 // Firebase Firestore Bulut Yapılandırması (Varsayılan 공용 Firestore REST & Çok Katmanlı Bulut Yedekleme)
@@ -585,6 +586,7 @@ function applyRestoredPayload(payload, notifyUser = false) {
         state.selectedCity = payload.selectedCity;
         localStorage.setItem(STORAGE_KEYS.SELECTED_CITY, payload.selectedCity);
         initCitySelect();
+        closeLocationPromptModal();
     }
     state.updatedAt = payload.updatedAt || Date.now();
     renderAll();
@@ -719,6 +721,177 @@ async function startCompassSensor() {
     window.addEventListener('deviceorientationabsolute', handleOrientationEvent, true);
     window.addEventListener('deviceorientation', handleOrientationEvent, true);
     showToast('Pusula Sensörü Başlatıldı', 'Telefonunuzu 8 çizecek şekilde kalibre edip düz tutun.', 'emerald');
+}
+
+// Haversine formülü ile verilen koordinata en yakın ili bul (81 İl)
+function findNearestCity(lat, lng) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    let nearest = CITIES[0];
+    let minDistanceKm = Infinity;
+
+    CITIES.forEach((city) => {
+        const dLat = toRad(city.lat - lat);
+        const dLng = toRad(city.lng - lng);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat)) * Math.cos(toRad(city.lat)) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const distKm = 6371 * c;
+        if (distKm < minDistanceKm) {
+            minDistanceKm = distKm;
+            nearest = city;
+        }
+    });
+
+    return { city: nearest, distanceKm: minDistanceKm };
+}
+
+async function resolveLocalityLabel(lat, lng) {
+    try {
+        const controller = new AbortController();
+        const tId = setTimeout(() => controller.abort(), 2500);
+        const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=tr`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(tId);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const district = (data.locality || data.city || '').trim();
+        const province = (data.principalSubdivision || '').trim();
+        return { district, province };
+    } catch (e) {
+        return null;
+    }
+}
+
+function openLocationPromptModal() {
+    const modal = document.getElementById('locationPromptModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}
+
+function closeLocationPromptModal() {
+    const modal = document.getElementById('locationPromptModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function maybePromptFirstVisitLocation() {
+    try {
+        const alreadyHandled = Boolean(localStorage.getItem(STORAGE_KEYS.LOCATION_PROMPT_DONE));
+        const hasSavedCity = Boolean(localStorage.getItem(STORAGE_KEYS.SELECTED_CITY));
+        if (!alreadyHandled && !hasSavedCity) {
+            setTimeout(() => {
+                // Bulut yedeği o arada şehir geri yüklediyse açma
+                if (!localStorage.getItem(STORAGE_KEYS.LOCATION_PROMPT_DONE) && !localStorage.getItem(STORAGE_KEYS.SELECTED_CITY)) {
+                    openLocationPromptModal();
+                }
+            }, 350);
+        }
+    } catch (e) {
+        // ignore
+    }
+}
+
+function detectCityByGeolocation(fromModal = false) {
+    const allowBtn = document.getElementById('locationAllowBtn');
+    const allowBtnText = document.getElementById('locationAllowBtnText');
+    const headerLocateBtn = document.getElementById('headerLocateBtn');
+
+    if (!navigator.geolocation) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'unsupported');
+        } catch (e) {}
+        closeLocationPromptModal();
+        showToast(
+            'Konum Özelliği Bulunamadı',
+            'Tarayıcınız konum algılamayı desteklemiyor; üst menüden şehrinizi kendiniz seçebilirsiniz.',
+            'amber'
+        );
+        return;
+    }
+
+    if (fromModal && allowBtn && allowBtnText) {
+        allowBtn.disabled = true;
+        allowBtnText.textContent = 'Konumunuz Bulunuyor...';
+    }
+    if (headerLocateBtn) {
+        headerLocateBtn.classList.add('animate-pulse');
+    }
+    if (!fromModal) {
+        showToast('Konum Alınıyor...', 'Bulunduğunuz şehre göre vakitler ve kıble yönü ayarlanıyor.', 'emerald');
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+            const { latitude, longitude } = pos.coords;
+            const { city: nearestCity } = findNearestCity(latitude, longitude);
+            const geoInfo = await resolveLocalityLabel(latitude, longitude);
+
+            try {
+                localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'granted');
+            } catch (e) {}
+
+            // Seçilen ili güncelle ve vakitleri çek
+            setSelectedCity(nearestCity.id);
+            const citySelect = document.getElementById('citySelect');
+            if (citySelect) {
+                citySelect.value = nearestCity.id;
+            }
+
+            // Kıble açısını tam GPS koordinatlarına göre hassas güncelle
+            const displayLabel = geoInfo?.district && geoInfo.district !== nearestCity.name
+                ? `${geoInfo.district}, ${nearestCity.name}`
+                : nearestCity.name;
+            state.qibla.lat = latitude;
+            state.qibla.lng = longitude;
+            state.qibla.sourceName = `${displayLabel} (GPS)`;
+            state.qibla.qiblaAngle = calculateQiblaAngle(latitude, longitude);
+            renderQiblaCompassUI();
+
+            if (fromModal && allowBtn && allowBtnText) {
+                allowBtn.disabled = false;
+                allowBtnText.textContent = 'Evet, Konumumu Bul';
+            }
+            if (headerLocateBtn) {
+                headerLocateBtn.classList.remove('animate-pulse');
+            }
+            closeLocationPromptModal();
+
+            showToast(
+                `Konumunuz Bulundu: ${displayLabel} ✓`,
+                `${nearestCity.name} için Diyanet namaz vakitleri ve kıble yönü (${state.qibla.qiblaAngle}°) güncellendi.`,
+                'emerald'
+            );
+            trackVercelEvent('Location_AutoDetect', { city: nearestCity.id, source: fromModal ? 'modal' : 'header' });
+        },
+        () => {
+            try {
+                localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'denied');
+            } catch (e) {}
+
+            if (fromModal && allowBtn && allowBtnText) {
+                allowBtn.disabled = false;
+                allowBtnText.textContent = 'Evet, Konumumu Bul';
+            }
+            if (headerLocateBtn) {
+                headerLocateBtn.classList.remove('animate-pulse');
+            }
+            closeLocationPromptModal();
+
+            showToast(
+                'Konum İzni Verilmedi',
+                'Varsayılan şehirle devam ediliyor; istediğiniz zaman üst menüden şehrinizi seçebilirsiniz.',
+                'amber'
+            );
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
+    );
 }
 
 function requestGpsForQibla() {
@@ -2166,6 +2339,9 @@ function setSelectedCity(cityId) {
     state.selectedCity = cityId;
     try {
         localStorage.setItem(STORAGE_KEYS.SELECTED_CITY, cityId);
+        if (!localStorage.getItem(STORAGE_KEYS.LOCATION_PROMPT_DONE)) {
+            localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'manual');
+        }
     } catch (e) {
         console.error(e);
     }
@@ -2259,7 +2435,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=29', { updateViaCache: 'none' })
+            .register('./sw.js?v=30', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -4612,11 +4788,29 @@ function setupEventListeners() {
     // Tema Değiştirici
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
 
-    // 81 İl Seçici
+    // 81 İl Seçici & Üst Bar Konumumu Bul Butonu
     document.getElementById('citySelect').addEventListener('change', (e) => {
         if (e.target.value) {
             setSelectedCity(e.target.value);
         }
+    });
+
+    document.getElementById('headerLocateBtn')?.addEventListener('click', () => {
+        detectCityByGeolocation(false);
+    });
+
+    // İlk Açılış Konum İzni Karşılama Modalı Kontrolleri
+    document.getElementById('locationAllowBtn')?.addEventListener('click', () => {
+        detectCityByGeolocation(true);
+    });
+
+    document.getElementById('locationManualBtn')?.addEventListener('click', () => {
+        try {
+            localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'manual');
+        } catch (e) {}
+        closeLocationPromptModal();
+        showToast('Şehrinizi Seçebilirsiniz', 'Üst menüden 81 il arasından şehrinizi seçebilirsiniz.', 'emerald');
+        document.getElementById('citySelect')?.focus();
     });
 
     // Vakitleri Yenile Butonu
@@ -5004,6 +5198,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(updateLiveClockAndCountdown, 1000);
     syncPrayerTimings(false);
     restoreFromCloudIfNeeded(false);
+    maybePromptFirstVisitLocation();
 });
 
 
