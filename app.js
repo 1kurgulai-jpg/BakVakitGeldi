@@ -616,6 +616,23 @@ function calculateQiblaAngle(lat, lng) {
     return Math.round(bearing * 10) / 10;
 }
 
+const COMPASS_SMOOTHING_FACTOR = 0.15;
+const compassFilterState = {
+    hasReading: false,
+    targetHeading: 0,
+    smoothedHeading: 0,
+    visualHeading: 0,
+    lastDisplayedInt: null,
+    lastDisplayedQibla: null,
+    rafId: null,
+    attachedEventName: null
+};
+
+// En kısa dairesel açı farkını (-180° ile +180° arası) hesaplar
+function getShortestAngleDelta(fromDeg, toDeg) {
+    return ((toDeg - fromDeg + 540) % 360) - 180;
+}
+
 // Seçili şehre göre Kıble koordinatlarını güncelle
 function updateQiblaForSelectedCity() {
     const cityObj = getCityById(state.selectedCity);
@@ -623,13 +640,14 @@ function updateQiblaForSelectedCity() {
     state.qibla.lng = cityObj.lng;
     state.qibla.sourceName = `${cityObj.name} İl Merkezi`;
     state.qibla.qiblaAngle = calculateQiblaAngle(cityObj.lat, cityObj.lng);
-    renderQiblaCompassUI();
+    renderQiblaCompassUI(true);
 }
 
-// Pusula Görselini ve Açılarını Güncelle
-function renderQiblaCompassUI() {
+// Pusula Kadranını ve Sayısal Göstergeleri Güncelle (rAF + Tam Sayı Histerezisi)
+function renderQiblaCompassUI(forceTextUpdate = false) {
     const qiblaDeg = state.qibla.qiblaAngle;
     const heading = state.qibla.deviceHeading;
+    const visualHeading = compassFilterState.hasReading ? compassFilterState.visualHeading : heading;
 
     const dialEl = document.getElementById('compassDial');
     const needleEl = document.getElementById('qiblaNeedleContainer');
@@ -643,58 +661,115 @@ function renderQiblaCompassUI() {
 
     if (!dialEl || !needleEl) return;
 
-    // Kadranı cihaz yönünün tersine çevir, Kıble ibresini kadran içinde Kıble açısına yerleştir
-    dialEl.style.transform = `rotate(${-heading}deg)`;
+    // CSS transition olmadan doğrudan requestAnimationFrame üzerinden anlık GPU dönüşü
+    dialEl.style.transform = `rotate(${-visualHeading}deg)`;
     needleEl.style.transform = `rotate(${qiblaDeg}deg)`;
 
+    const roundedHeading = ((Math.round(heading) % 360) + 360) % 360;
+    const shouldUpdateText =
+        forceTextUpdate ||
+        compassFilterState.lastDisplayedInt === null ||
+        compassFilterState.lastDisplayedQibla !== qiblaDeg ||
+        Math.abs(getShortestAngleDelta(compassFilterState.lastDisplayedInt, roundedHeading)) >= 1;
+
+    if (!shouldUpdateText) return;
+
+    compassFilterState.lastDisplayedInt = roundedHeading;
+    compassFilterState.lastDisplayedQibla = qiblaDeg;
+
     // Kıble ile cihazın baktığı yön arasındaki en kısa açı farkı (-180 ile +180 arası)
-    let diff = ((qiblaDeg - heading + 540) % 360) - 180;
+    const diff = getShortestAngleDelta(roundedHeading, qiblaDeg);
     const absDiff = Math.abs(diff);
 
-    centerDegEl.textContent = `${Math.round(heading)}°`;
-    qiblaValEl.textContent = `${qiblaDeg.toFixed(1)}°`;
-    headingValEl.textContent = `${heading.toFixed(1)}°`;
-    diffValEl.textContent = absDiff <= 5
-        ? 'Tam Hizada!'
-        : `${diff > 0 ? '+' : ''}${Math.round(diff)}°`;
+    if (centerDegEl) centerDegEl.textContent = `${roundedHeading}°`;
+    if (qiblaValEl) qiblaValEl.textContent = `${Math.round(qiblaDeg)}°`;
+    if (headingValEl) headingValEl.textContent = `${roundedHeading}°`;
+    if (diffValEl) {
+        diffValEl.textContent = absDiff <= 5
+            ? 'Tam Hizada!'
+            : `${diff > 0 ? '+' : ''}${Math.round(diff)}°`;
+    }
+    if (locInfoEl) {
+        locInfoEl.textContent = `${state.qibla.sourceName} konumuna göre Kıble açısı: ${Math.round(qiblaDeg)}°`;
+    }
 
-    locInfoEl.textContent = `${state.qibla.sourceName} konumuna göre Kıble açısı: ${qiblaDeg.toFixed(1)}°`;
-
-    if (absDiff <= 5) {
-        outerRingEl.classList.add('qibla-aligned-ring');
-        alignedBadgeEl.classList.remove('hidden');
-    } else {
-        outerRingEl.classList.remove('qibla-aligned-ring');
-        alignedBadgeEl.classList.add('hidden');
+    if (outerRingEl && alignedBadgeEl) {
+        if (absDiff <= 5) {
+            outerRingEl.classList.add('qibla-aligned-ring');
+            alignedBadgeEl.classList.remove('hidden');
+        } else {
+            outerRingEl.classList.remove('qibla-aligned-ring');
+            alignedBadgeEl.classList.add('hidden');
+        }
     }
 }
 
-// Cihaz Oryantasyon (Pusula) Sensörü Dinleyicisi
-function handleOrientationEvent(event) {
-    let heading = null;
+function stepCompassAnimation() {
+    compassFilterState.rafId = null;
 
-    if (typeof event.webkitCompassHeading === 'number') {
-        // iOS Safari pusula açısı
-        heading = event.webkitCompassHeading;
-    } else if (typeof event.alpha === 'number') {
-        // Android / Standart Web방위 açısı
-        heading = (360 - event.alpha) % 360;
+    const delta = getShortestAngleDelta(
+        compassFilterState.smoothedHeading,
+        compassFilterState.targetHeading
+    );
+
+    if (Math.abs(delta) < 0.05) {
+        compassFilterState.smoothedHeading = compassFilterState.targetHeading;
+        compassFilterState.visualHeading += delta;
+        state.qibla.deviceHeading = compassFilterState.smoothedHeading;
+        renderQiblaCompassUI(false);
+        return;
     }
 
-    if (heading !== null && !Number.isNaN(heading)) {
-        state.qibla.sensorActive = true;
-        state.qibla.deviceHeading = Math.round(heading * 10) / 10;
+    const step = COMPASS_SMOOTHING_FACTOR * delta;
+    compassFilterState.smoothedHeading = (compassFilterState.smoothedHeading + step + 360) % 360;
+    compassFilterState.visualHeading += step;
+    state.qibla.deviceHeading = compassFilterState.smoothedHeading;
 
-        const statusEl = document.getElementById('compassSensorStatus');
-        if (statusEl) {
-            statusEl.textContent = 'Canlı pusula sensörü aktif (Telefonunuzu yere paralel tutun):';
-        }
-        const btnText = document.getElementById('enableCompassBtnText');
-        if (btnText) {
-            btnText.textContent = 'Sensör Aktif ✓';
-        }
+    renderQiblaCompassUI(false);
+    compassFilterState.rafId = window.requestAnimationFrame(stepCompassAnimation);
+}
 
-        renderQiblaCompassUI();
+function scheduleCompassRender() {
+    if (compassFilterState.rafId !== null) return;
+    compassFilterState.rafId = window.requestAnimationFrame(stepCompassAnimation);
+}
+
+// Cihaz Oryantasyon (Pusula) Sensörü Dinleyicisi (Low-Pass Filter + Tek Kaynak)
+function handleOrientationEvent(event) {
+    let rawHeading = null;
+
+    if (typeof event.webkitCompassHeading === 'number' && !Number.isNaN(event.webkitCompassHeading)) {
+        // iOS Safari gerçek pusula açısı
+        rawHeading = event.webkitCompassHeading;
+    } else if (typeof event.alpha === 'number' && !Number.isNaN(event.alpha)) {
+        // Android / Standart Web pusula açısı
+        rawHeading = (360 - event.alpha) % 360;
+    }
+
+    if (rawHeading === null) return;
+
+    rawHeading = ((rawHeading % 360) + 360) % 360;
+    state.qibla.sensorActive = true;
+    compassFilterState.targetHeading = rawHeading;
+
+    if (!compassFilterState.hasReading) {
+        compassFilterState.hasReading = true;
+        compassFilterState.smoothedHeading = rawHeading;
+        compassFilterState.visualHeading = rawHeading;
+        state.qibla.deviceHeading = rawHeading;
+        renderQiblaCompassUI(true);
+    } else {
+        // İlk karede hemen low-pass adımını requestAnimationFrame ile akıt
+        scheduleCompassRender();
+    }
+
+    const statusEl = document.getElementById('compassSensorStatus');
+    if (statusEl) {
+        statusEl.textContent = 'Canlı pusula sensörü aktif (Telefonunuzu yere paralel tutun):';
+    }
+    const btnText = document.getElementById('enableCompassBtnText');
+    if (btnText) {
+        btnText.textContent = 'Sensör Aktif ✓';
     }
 }
 
@@ -718,8 +793,19 @@ async function startCompassSensor() {
         }
     }
 
-    window.addEventListener('deviceorientationabsolute', handleOrientationEvent, true);
-    window.addEventListener('deviceorientation', handleOrientationEvent, true);
+    // Önce varsa önceki dinleyiciyi temizle (çift dinlemeyi ve çakışmayı önle)
+    if (compassFilterState.attachedEventName) {
+        window.removeEventListener(compassFilterState.attachedEventName, handleOrientationEvent, true);
+    }
+
+    // Yalnızca tek bir sensör kaynağı kullan: ondeviceorientationabsolute varsa sadece onu, yoksa ondeviceorientation'ı dinle
+    const eventName = 'ondeviceorientationabsolute' in window
+        ? 'deviceorientationabsolute'
+        : 'deviceorientation';
+
+    compassFilterState.attachedEventName = eventName;
+    compassFilterState.hasReading = false;
+    window.addEventListener(eventName, handleOrientationEvent, true);
     showToast('Pusula Sensörü Başlatıldı', 'Telefonunuzu 8 çizecek şekilde kalibre edip düz tutun.', 'emerald');
 }
 
@@ -852,7 +938,7 @@ function detectCityByGeolocation(fromModal = false) {
             state.qibla.lng = longitude;
             state.qibla.sourceName = `${displayLabel} (GPS)`;
             state.qibla.qiblaAngle = calculateQiblaAngle(latitude, longitude);
-            renderQiblaCompassUI();
+            renderQiblaCompassUI(true);
 
             if (fromModal && allowBtn && allowBtnText) {
                 allowBtn.disabled = false;
@@ -908,7 +994,7 @@ function requestGpsForQibla() {
             state.qibla.lng = longitude;
             state.qibla.sourceName = `Hassas GPS (${latitude.toFixed(3)}°, ${longitude.toFixed(3)}°)`;
             state.qibla.qiblaAngle = calculateQiblaAngle(latitude, longitude);
-            renderQiblaCompassUI();
+            renderQiblaCompassUI(true);
             showToast('GPS Konumu Güncellendi', `Kıble açınız hassas koordinatlarınıza göre ${state.qibla.qiblaAngle}° olarak hesaplandı.`, 'emerald');
         },
         () => {
@@ -2435,7 +2521,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=30', { updateViaCache: 'none' })
+            .register('./sw.js?v=31', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -4850,9 +4936,14 @@ function setupEventListeners() {
     document.getElementById('gpsQiblaBtn').addEventListener('click', requestGpsForQibla);
     document.getElementById('manualCompassSlider').addEventListener('input', (e) => {
         const val = Number(e.target.value) || 0;
+        const delta = getShortestAngleDelta(compassFilterState.smoothedHeading, val);
+        compassFilterState.hasReading = true;
+        compassFilterState.targetHeading = val;
+        compassFilterState.smoothedHeading = val;
+        compassFilterState.visualHeading += delta;
         state.qibla.deviceHeading = val;
-        document.getElementById('manualSliderLabel').textContent = `${val}°`;
-        renderQiblaCompassUI();
+        document.getElementById('manualSliderLabel').textContent = `${Math.round(val)}°`;
+        window.requestAnimationFrame(() => renderQiblaCompassUI(true));
     });
 
     // Çevrimiçi / Çevrimdışı Olay Dinleyicileri

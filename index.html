@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=30">
+    <link rel="manifest" href="manifest.json?v=31">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=30">
+    <link rel="stylesheet" href="style.css?v=31">
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -403,8 +403,8 @@
                         <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mt-1">Cihaz Yönü</span>
                     </div>
 
-                    <div id="compassOuterRing" class="relative w-60 h-60 sm:w-72 sm:h-72 rounded-full border-4 border-slate-200 dark:border-slate-800 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950 shadow-inner flex items-center justify-center overflow-hidden transition-all duration-300">
-                        <div id="compassDial" class="relative w-full h-full rounded-full transition-transform duration-150 ease-out" style="transform: rotate(0deg);">
+                    <div id="compassOuterRing" class="relative w-60 h-60 sm:w-72 sm:h-72 rounded-full border-4 border-slate-200 dark:border-slate-800 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950 shadow-inner flex items-center justify-center overflow-hidden transition-colors duration-300">
+                        <div id="compassDial" class="relative w-full h-full rounded-full will-change-transform" style="transform: rotate(0deg);">
                             <span class="absolute top-3 left-1/2 -translate-x-1/2 font-extrabold text-sm text-rose-500">K (N)</span>
                             <span class="absolute bottom-3 left-1/2 -translate-x-1/2 font-bold text-xs text-slate-400">G (S)</span>
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-xs text-slate-400">D (E)</span>
@@ -431,11 +431,11 @@
                     <div class="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-md mt-6">
                         <div class="bg-slate-50 dark:bg-slate-950/60 p-2.5 sm:p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 text-center">
                             <p class="text-[11px] text-slate-400 font-medium">Kıble Açısı</p>
-                            <p id="qiblaAngleValue" class="font-mono text-sm sm:text-lg font-extrabold text-amber-500 mt-0.5">151.6°</p>
+                            <p id="qiblaAngleValue" class="font-mono text-sm sm:text-lg font-extrabold text-amber-500 mt-0.5">152°</p>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-950/60 p-2.5 sm:p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 text-center">
                             <p class="text-[11px] text-slate-400 font-medium">Cihaz Yönü</p>
-                            <p id="deviceHeadingValue" class="font-mono text-sm sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">0.0°</p>
+                            <p id="deviceHeadingValue" class="font-mono text-sm sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">0°</p>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-950/60 p-2.5 sm:p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 text-center">
                             <p class="text-[11px] text-slate-400 font-medium">Hedef Farkı</p>
@@ -1333,7 +1333,7 @@
     </div>
 
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=30"></script>
+    <script src="app.js?v=31"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';
