@@ -10,7 +10,7 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#020617",
+  "background_color": "#064e3b",
   "theme_color": "#059669",
   "categories": ["lifestyle", "productivity", "utilities"],
   "prefer_related_applications": false,
