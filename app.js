@@ -2615,6 +2615,9 @@ const SURAHS_AND_DUAS = [
     {
         id: 'subhaneke',
         type: 'dua',
+        audioUrls: ['/audio/dualar/subhaneke.mp3'],
+        audioReciterLabel: 'Namaz Duası Kaydı',
+        isLocalAudio: true,
         title: 'Sübhaneke Duası',
         badge: 'Namaz Duası • İftitah',
         info: 'Her namazın ilk rekatında iftitah tekbirinden sonra, ikindi ve yatsı namazlarının ilk sünnetlerinde 3. rekat başında okunur.',
@@ -2756,8 +2759,87 @@ const SURAHS_AND_DUAS = [
         meaning: 'Allah’ın yardımı ve fetih geldiğinde ve insanların bölük bölük Allah’ın dinine girdiğini gördüğünde, Rabbine hamd ederek tespihte bulun ve O’ndan bağışlama dile. Çünkü O, tövbeleri çok kabul edendir.'
     },
     {
+        id: 'tebbet',
+        type: 'sure',
+        surahNumber: 111,
+        audioUrl: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/111.mp3',
+        title: 'Tebbet (Mesed) Suresi',
+        badge: 'Mushaf 111. Sure • 5 Ayet',
+        info: 'İslam’a düşmanlık edenlerin ve mal-mülk güvencesine kapılanların akıbetini bildirir.',
+        arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ تَبَّتْ يَدَآ أَبِى لَهَبٍۢ وَتَبَّ ﴿١﴾ مَآ أَغْنَىٰ عَنْهُ مَالُهُۥ وَمَا كَسَبَ ﴿٢﴾ سَيَصْلَىٰ نَارًۭا ذَاتَ لَهَبٍۢ ﴿٣﴾ وَٱمْرَأَتُهُۥ حَمَّالَةَ ٱلْحَطَبِ ﴿٤﴾ فِى جِيدِهَا حَبْلٌۭ مِّن مَّسَدٍۭ ﴿٥﴾',
+        pronunciation: 'Bismillâhirrahmânirrahîm. Tebbet yedâ ebî lehebin ve tebb. Mâ ağnâ anhü mâlühû ve mâ keseb. Seyaslâ nâran zâte leheb. Vemraetühû hammâletel-hatab. Fî cîdihâ hablün min mesed.',
+        meaning: 'Ebu Leheb’in iki eli kurusun; kurudu da! Malı ve kazandıkları kendisine fayda vermedi. O, alevli bir ateşe yaslanacaktır. Dedikodu ve düşmanlıkta odun taşıyıcısı olan karısı da boynunda bükülmüş bir ip olduğu halde o ateşe girecektir.'
+    },
+    {
+        id: 'asr',
+        type: 'sure',
+        surahNumber: 103,
+        audioUrl: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/103.mp3',
+        title: 'Asr Suresi',
+        badge: 'Mushaf 103. Sure • 3 Ayet',
+        info: 'İnsanın kurtuluşunun iman, salih amel, hakkı ve sabrı tavsiye etmekle mümkün olduğunu bildirir.',
+        arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ وَٱلْعَصْرِ ﴿١﴾ إِنَّ ٱلْإِنسَٰنَ لَفِى خُسْرٍ ﴿٢﴾ إِلَّا ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ وَتَوَاصَوْا۟ بِٱلْحَقِّ وَتَوَاصَوْا۟ بِٱلصَّبْرِ ﴿٣﴾',
+        pronunciation: 'Bismillâhirrahmânirrahîm. Vel-asr. İnnel-insâne lefî husr. İllellezîne âmenû ve amilus-sâlihâti ve tevâsav bil-hakkı ve tevâsav bis-sabr.',
+        meaning: 'Asra (zamana) and olsun ki, insan gerçekten ziyan içindedir. Ancak iman edip salih amel işleyenler, birbirlerine hakkı tavsiye edenler ve sabrı tavsiye edenler müstesnadır.'
+    },
+    {
+        id: 'kadir',
+        type: 'sure',
+        surahNumber: 97,
+        audioUrl: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/97.mp3',
+        title: 'Kadir Suresi',
+        badge: 'Mushaf 97. Sure • 5 Ayet',
+        info: 'Kur’an-ı Kerim’in indirildiği ve bin aydan daha hayırlı olan Kadir Gecesi’nin faziletini anlatır.',
+        arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ إِنَّآ أَنزَلْنَٰهُ فِى لَيْلَةِ ٱلْقَدْرِ ﴿١﴾ وَمَآ أَدْرَىٰكَ مَا لَيْلَةُ ٱلْقَدْرِ ﴿٢﴾ لَيْلَةُ ٱلْقَدْرِ خَيْرٌۭ مِّنْ أَلْفِ شَهْرٍۢ ﴿٣﴾ تَنَزَّلُ ٱلْمَلَٰٓئِكَةُ وَٱلرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم مِّن كُلِّ أَمْرٍۢ ﴿٤﴾ سَلَٰمٌ هِىَ حَتَّىٰ مَطْلَعِ ٱلْفَجْرِ ﴿٥﴾',
+        pronunciation: 'Bismillâhirrahmânirrahîm. İnnâ enzelnâhü fî leyletil-kadr. Ve mâ edrâke mâ leyletül-kadr. Leyletül-kadri hayrün min elfi şehr. Tenezzelül-melâiketü ver-rûhu fîhâ bi-izni rabbihim min külli emr. Selâmün hiye hattâ matlaıl-fecr.',
+        meaning: 'Şüphesiz Biz onu (Kur’an’ı) Kadir Gecesi’nde indirdik. Kadir Gecesi’nin ne olduğunu sen nereden bileceksin? Kadir Gecesi bin aydan daha hayırlıdır. O gecede melekler ve Ruh (Cebrail), Rablerinin izniyle her iş için iner dururlar. O gece, tan yeri ağarıncaya kadar esenlik doludur.'
+    },
+    {
+        id: 'insirah',
+        type: 'sure',
+        surahNumber: 94,
+        audioUrl: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/94.mp3',
+        title: 'İnşirâh Suresi',
+        badge: 'Mushaf 94. Sure • 8 Ayet',
+        info: 'Her zorlukla beraber mutlaka bir kolaylık olduğunu müjdeleyen ve gönle ferahlık veren suredir.',
+        arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ ﴿١﴾ وَوَضَعْنَا عَنكَ وِزْرَكَ ﴿٢﴾ ٱلَّذِىٓ أَنقَضَ ظَهْرَكَ ﴿٣﴾ وَرَفَعْنَا لَكَ ذِكْرَكَ ﴿٤﴾ فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا ﴿٥﴾ إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا ﴿٦﴾ فَإِذَا فَرَغْتَ فَٱنصَبْ ﴿٧﴾ وَإِلَىٰ رَبِّكَ فَٱرْغَب ﴿٨﴾',
+        pronunciation: 'Bismillâhirrahmânirrahîm. Elem neşrah leke sadrak. Ve vada’nâ anke vizrak. Ellezî enkada zahrak. Ve rafa’nâ leke zikrak. Fe inne meal-usri yüsrâ. İnne meal-usri yüsrâ. Fe izâ ferağte fensab. Ve ilâ rabbike ferğab.',
+        meaning: 'Senin gönlünü açıp ferahlatmadık mı? Belini büken yükünü üzerinden alıp indirmedik mi? Senin şanını yüceltmedik mi? Elbette zorlukla beraber bir kolaylık vardır. Gerçekten, zorlukla beraber bir kolaylık vardır. Öyleyse bir işi bitirince diğerine koyul ve yalnız Rabbine yönel.'
+    },
+    {
+        id: 'duha',
+        type: 'sure',
+        surahNumber: 93,
+        audioUrl: 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/93.mp3',
+        title: 'Duhâ Suresi',
+        badge: 'Mushaf 93. Sure • 11 Ayet',
+        info: 'Rabbin kulunu asla terk etmediğini, yetimi korumayı ve nimete şükretmeyi öğütler.',
+        arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ وَٱلضُّحَىٰ ﴿١﴾ وَٱلَّيْلِ إِذَا سَجَىٰ ﴿٢﴾ مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ ﴿٣﴾ وَلَلْءَاخِرَةُ خَيْرٌۭ لَّكَ مِنَ ٱلْأُولَىٰ ﴿٤﴾ وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ ﴿٥﴾ أَلَمْ يَجِدْكَ يَتِيمًۭا فَـَٔاوَىٰ ﴿٦﴾ وَوَجَدَكَ ضَآلًّۭا فَهَدَىٰ ﴿٧﴾ وَوَجَدَكَ عَآئِلًۭا فَأَغْنَىٰ ﴿٨﴾ فَأَمَّا ٱلْيَتِيمَ فَلَا تَقْهَرْ ﴿٩﴾ وَأَمَّا ٱلسَّآئِلَ فَلَا تَنْهَرْ ﴿١٠﴾ وَأَمَّا بِنِعْمَةِ رَبِّكَ فَحَدِّثْ ﴿١١﴾',
+        pronunciation: 'Bismillâhirrahmânirrahîm. Ved-duhâ. Vel-leyli izâ secâ. Mâ veddeake rabbüke ve mâ kalâ. Ve lel-âhiratü hayrün leke minel-ûlâ. Ve lesevfe yu’tîke rabbüke feterdâ. Elem yecidke yetîmen feâvâ. Ve vecedeke dâllen fehedâ. Ve vecedeke âilen feağnâ. Fe emmel-yetîme felâ takher. Ve emmes-sâile felâ tenher. Ve emmâ bini’meti rabbike fehaddis.',
+        meaning: 'Kuşluk vaktine ve sükûna erdiğinde geceye and olsun ki Rabbin seni bırakmadı ve sana darılmadı. Şüphesiz ahiret senin için dünyadan daha hayırlıdır. Rabbin sana verecek ve sen hoşnut olacaksın. Seni yetim bulup barındırmadı mı? Yolunu şaşırmış bulup doğru yola iletmedi mi? Fakir bulup zengin etmedi mi? Öyleyse yetimi sakın ezme, isteyeni azarlama ve Rabbinin nimetini anlat.'
+    },
+    {
+        id: 'amenerrasulu',
+        type: 'sure',
+        surahNumber: 2,
+        audioUrls: [
+            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/292.mp3',
+            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/293.mp3'
+        ],
+        audioTrackLabels: ['Bakara 285. Ayet', 'Bakara 286. Ayet'],
+        title: 'Âmenerresûlü (Bakara 285–286)',
+        badge: 'Bakara Suresi • 285-286. Ayet',
+        info: 'Yatsı namazından sonra okunması sünnet olan, iman esaslarını ve dua niyazını içeren iki ayet-i kerimedir.',
+        arabic: 'ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ ۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍۢ مِّن رُّسُلِهِۦ ۚ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ ﴿٢٨٥﴾ لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ ﴿٢٨٦﴾',
+        pronunciation: 'Âmener-resûlü bimâ ünzile ileyhi min rabbihî vel-mü’minûn. Küllün âmene billâhi ve melâiketihî ve kütübihî ve rusülih. Lâ nüferriku beyne ehadin min rusülih. Ve kâlû semi’nâ ve eta’nâ ğufrâneke rabbenâ ve ileykel-masîr. (285) Lâ yükellifullâhu nefsen illâ vüs’ahâ. Lehâ mâ kesebet ve aleyhâ mektesebet. Rabbenâ lâ tüâhıznâ in nesînâ ev ahta’nâ. Rabbenâ ve lâ tahmil aleynâ ısran kemâ hameltehû alel-lezîne min kablinâ. Rabbenâ ve lâ tühammilnâ mâ lâ tâkate lenâ bih. Va’fü annâ, vağfir lenâ, verhamnâ. Ente mevlânâ fensurnâ alel-kavmil-kâfirîn. (286)',
+        meaning: 'Peygamber, Rabbinden kendisine indirilene iman etti, müminler de (iman ettiler). Her biri Allah’a, meleklerine, kitaplarına ve peygamberlerine iman ettiler ve şöyle dediler: "O’nun peygamberlerinden hiçbirini (diğerinden) ayırt etmeyiz. İşittik ve itaat ettik. Ey Rabbimiz! Senden bağışlama dileriz; sonunda dönüş yalnız Sanadır." Allah bir kimseyi ancak gücünün yettiği şeyle yükümlü kılar. Onun kazandığı iyilik kendi yararına, kötülük de kendi zararınadır. (Şöyle dua ediniz:) "Ey Rabbimiz! Unutur ya da yanılırsak bizi sorumlu tutma! Ey Rabbimiz! Bize, bizden öncekilere yüklediğin gibi ağır yük yükleme! Ey Rabbimiz! Bize gücümüzün yetmediği şeyleri yükleme! Bizi affet, bizi bağışla, bize acı! Sen bizim Mevlâmızsın. Kâfirler topluluğuna karşı bize yardım et!"'
+    },
+    {
         id: 'tahiyyat',
         type: 'dua',
+        audioUrls: ['/audio/dualar/tahiyyat.mp3'],
+        audioReciterLabel: 'Namaz Duası Kaydı',
+        isLocalAudio: true,
         title: 'Tahiyyât (Ettahiyyâtü) Duası',
         badge: 'Namaz Duası • Oturuş (Ka’de)',
         info: 'Namazların her oturuşunda (ilk ve son ka’dede) okunması vacip olan duadır.',
@@ -2768,6 +2850,9 @@ const SURAHS_AND_DUAS = [
     {
         id: 'salli-barik',
         type: 'dua',
+        audioUrls: ['/audio/dualar/salli-barik.mp3'],
+        audioReciterLabel: 'Namaz Duası Kaydı',
+        isLocalAudio: true,
         title: 'Allahümme Salli ve Bârik Duaları',
         badge: 'Namaz Duası • Son Oturuş',
         info: 'Tüm namazların son oturuşunda Tahiyyat’tan sonra, ikindi ve yatsının ilk sünnetlerinde ise ilk oturuşta da okunur.',
@@ -2778,6 +2863,11 @@ const SURAHS_AND_DUAS = [
     {
         id: 'rabbena',
         type: 'dua',
+        audioUrls: [
+            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/208.mp3',
+            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/1791.mp3'
+        ],
+        audioTrackLabels: ['Rabbenâ Âtinâ (Bakara 201)', 'Rabbenâğfirli (İbrahim 41)'],
         title: 'Rabbenâ Âtinâ ve Rabbenağfirlî Duaları',
         badge: 'Namaz Duası • Selam Öncesi',
         info: 'Namazların son oturuşunda Salli-Barik dualarından sonra selam vermeden önce okunur.',
@@ -2788,6 +2878,10 @@ const SURAHS_AND_DUAS = [
     {
         id: 'kunut',
         type: 'dua',
+        audioUrls: ['/audio/dualar/kunut-1.mp3', '/audio/dualar/kunut-2.mp3'],
+        audioTrackLabels: ['Kunut Duası 1', 'Kunut Duası 2'],
+        audioReciterLabel: 'Namaz Duası Kaydı',
+        isLocalAudio: true,
         title: 'Kunut Duaları (1 ve 2)',
         badge: 'Namaz Duası • Vitir 3. Rekat',
         info: 'Yatsı namazının ardından kılınan Vitir namazının 3. rekatında tekbir alındıktan sonra okunur.',
@@ -2808,11 +2902,22 @@ if (surahAudioEl) {
 
 const surahAudioState = {
     activeId: null,
-    status: 'idle', // 'idle' | 'loading' | 'playing' | 'error'
+    tracks: [],
+    trackIndex: 0,
+    status: 'idle', // 'idle' | 'loading' | 'playing' | 'paused' | 'error'
     currentTime: 0,
     duration: 0,
     errorMessage: ''
 };
+
+function getItemAudioTracks(item) {
+    if (!item) return [];
+    if (Array.isArray(item.audioUrls) && item.audioUrls.length > 0) {
+        return item.audioUrls;
+    }
+    if (item.audioUrl) return [item.audioUrl];
+    return [];
+}
 
 function formatAudioSeconds(sec) {
     if (!Number.isFinite(sec) || sec < 0) return '00:00';
@@ -2831,6 +2936,8 @@ function stopSurahAudio(resetActive = true) {
     }
     if (resetActive) {
         surahAudioState.activeId = null;
+        surahAudioState.tracks = [];
+        surahAudioState.trackIndex = 0;
         surahAudioState.status = 'idle';
         surahAudioState.currentTime = 0;
         surahAudioState.duration = 0;
@@ -2839,20 +2946,13 @@ function stopSurahAudio(resetActive = true) {
     syncSurahAudioUI();
 }
 
-function toggleSurahMp3Audio(itemId) {
-    const item = SURAHS_AND_DUAS.find((x) => x.id === itemId);
-    if (!item || !item.audioUrl || !surahAudioEl) return;
-
-    // Aynı sure çalıyor veya yükleniyorsa durdur
-    if (surahAudioState.activeId === itemId && (surahAudioState.status === 'playing' || surahAudioState.status === 'loading')) {
+function playCurrentTrackFromIndex(item) {
+    if (!surahAudioEl) return;
+    const trackUrl = surahAudioState.tracks[surahAudioState.trackIndex];
+    if (!trackUrl) {
         stopSurahAudio(true);
         return;
     }
-
-    // Başka ses çalıyorsa önce tamamen durdur
-    stopSurahAudio(false);
-
-    surahAudioState.activeId = itemId;
     surahAudioState.status = 'loading';
     surahAudioState.currentTime = 0;
     surahAudioState.duration = 0;
@@ -2860,16 +2960,19 @@ function toggleSurahMp3Audio(itemId) {
     syncSurahAudioUI();
 
     try {
-        surahAudioEl.src = item.audioUrl;
+        surahAudioEl.src = trackUrl;
         surahAudioEl.load();
         const playPromise = surahAudioEl.play();
         if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-                if (surahAudioState.activeId === itemId) {
+            playPromise.catch((err) => {
+                if (err && err.name === 'AbortError') return;
+                if (surahAudioState.activeId === item.id && surahAudioState.status === 'loading') {
                     surahAudioState.status = 'error';
-                    surahAudioState.errorMessage = 'Ses kaydı yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+                    surahAudioState.errorMessage = item.isLocalAudio
+                        ? `Ses dosyası bulunamadı veya oynatılamadı (${trackUrl}).`
+                        : 'Ses kaydı yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
                     syncSurahAudioUI();
-                    showToast('Ses Dosyası Yüklenemedi', `${item.title} için ses akışı başlatılamadı; bağlantınızı kontrol edin.`, 'amber');
+                    showToast('Ses Dosyası Yüklenemedi', `${item.title} ses akışı başlatılamadı.`, 'amber');
                 }
             });
         }
@@ -2878,6 +2981,52 @@ function toggleSurahMp3Audio(itemId) {
         surahAudioState.errorMessage = 'Ses oynatıcı başlatılamadı. Lütfen tekrar deneyin.';
         syncSurahAudioUI();
     }
+}
+
+function toggleSurahMp3Audio(itemId) {
+    const item = SURAHS_AND_DUAS.find((x) => x.id === itemId);
+    const tracks = getItemAudioTracks(item);
+    if (!item || tracks.length === 0 || !surahAudioEl) return;
+
+    // 1. Çalan sure/duaya tekrar basıldıysa: currentTime'ı sıfırlama, yalnızca duraklat (pause)
+    if (surahAudioState.activeId === itemId && surahAudioState.status === 'playing') {
+        try {
+            surahAudioEl.pause();
+        } catch (e) {}
+        surahAudioState.currentTime = surahAudioEl.currentTime || surahAudioState.currentTime;
+        surahAudioState.status = 'paused';
+        syncSurahAudioUI();
+        return;
+    }
+
+    // 2. Duraklatılmış sure/duaya basıldıysa: kaldığı saniyeden devam et (resume)
+    if (surahAudioState.activeId === itemId && surahAudioState.status === 'paused') {
+        surahAudioState.status = 'playing';
+        syncSurahAudioUI();
+        const resumePromise = surahAudioEl.play();
+        if (resumePromise && typeof resumePromise.catch === 'function') {
+            resumePromise.catch((err) => {
+                if (err && err.name === 'AbortError') return;
+                surahAudioState.status = 'paused';
+                syncSurahAudioUI();
+            });
+        }
+        return;
+    }
+
+    // 3. Yüklenirken basılırsa durdur/iptal et
+    if (surahAudioState.activeId === itemId && surahAudioState.status === 'loading') {
+        stopSurahAudio(true);
+        return;
+    }
+
+    // 4. Farklı bir sure/dua seçildi veya ilk kez başlatılıyor: öncekini sıfırla ve yeniyi başlat
+    stopSurahAudio(false);
+
+    surahAudioState.activeId = itemId;
+    surahAudioState.tracks = tracks;
+    surahAudioState.trackIndex = 0;
+    playCurrentTrackFromIndex(item);
 }
 
 function seekSurahAudio(itemId, percentVal) {
@@ -2893,10 +3042,10 @@ function syncSurahAudioUI() {
     SURAHS_AND_DUAS.forEach((item) => {
         const isCurrent = surahAudioState.activeId === item.id;
 
-        // Arapça Hafız Sesi Butonları (kart başlığı ve detay içi)
         document.querySelectorAll(`[data-surah-mp3-btn="${item.id}"]`).forEach((btn) => {
             const isLoading = isCurrent && surahAudioState.status === 'loading';
             const isPlaying = isCurrent && surahAudioState.status === 'playing';
+            const isPaused = isCurrent && surahAudioState.status === 'paused';
             const isCompact = btn.getAttribute('data-compact') === '1';
 
             if (isLoading) {
@@ -2905,10 +3054,15 @@ function syncSurahAudioUI() {
                     ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
             } else if (isPlaying) {
-                btn.innerHTML = `<i data-lucide="square" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>Durdur</span>`;
+                btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>Duraklat</span>`;
                 btn.className = isCompact
                     ? 'px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
+            } else if (isPaused) {
+                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>Devam Et</span>`;
+                btn.className = isCompact
+                    ? 'px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
+                    : 'px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
             } else {
                 btn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i><span>${isCompact ? 'Dinle' : 'Dinle (Hafız)'}</span>`;
                 btn.className = isCompact
@@ -2917,14 +3071,19 @@ function syncSurahAudioUI() {
             }
         });
 
-        // İlerleme Çubuğu ve Süre Göstergesi (Oynatılırken veya yüklenirken görünür)
+        // İlerleme Çubuğu ve Süre Göstergesi (Oynatılırken, yüklenirken veya duraklatılmışken kaldığı yerde görünür)
         const progressBox = document.querySelector(`[data-surah-progress-box="${item.id}"]`);
         if (progressBox) {
-            const showProgress = isCurrent && (surahAudioState.status === 'loading' || surahAudioState.status === 'playing');
+            const showProgress = isCurrent && (
+                surahAudioState.status === 'loading'
+                || surahAudioState.status === 'playing'
+                || surahAudioState.status === 'paused'
+            );
             progressBox.classList.toggle('hidden', !showProgress);
 
             const rangeEl = progressBox.querySelector('[data-surah-seek]');
             const timeEl = progressBox.querySelector('[data-surah-time]');
+            const trackNoteEl = progressBox.querySelector('[data-surah-track-note]');
             const dur = surahAudioState.duration;
             const cur = surahAudioState.currentTime;
             const pct = dur > 0 ? Math.min(100, Math.round((cur / dur) * 100)) : 0;
@@ -2933,13 +3092,26 @@ function syncSurahAudioUI() {
                 rangeEl.value = String(pct);
             }
             if (timeEl) {
-                timeEl.textContent = surahAudioState.status === 'loading'
-                    ? 'Ses yükleniyor...'
-                    : `${formatAudioSeconds(cur)} / ${dur > 0 ? formatAudioSeconds(dur) : '--:--'}`;
+                const durStr = dur > 0 ? formatAudioSeconds(dur) : '--:--';
+                if (surahAudioState.status === 'loading') {
+                    timeEl.textContent = 'Ses yükleniyor...';
+                } else if (surahAudioState.status === 'paused') {
+                    timeEl.textContent = `Duraklatıldı • ${formatAudioSeconds(cur)} / ${durStr}`;
+                } else {
+                    timeEl.textContent = `${formatAudioSeconds(cur)} / ${durStr}`;
+                }
+            }
+            if (trackNoteEl) {
+                if (surahAudioState.tracks.length > 1 && Array.isArray(item.audioTrackLabels)) {
+                    const label = item.audioTrackLabels[surahAudioState.trackIndex] || `${surahAudioState.trackIndex + 1}/${surahAudioState.tracks.length}`;
+                    trackNoteEl.textContent = `${label} (${surahAudioState.trackIndex + 1}/${surahAudioState.tracks.length})`;
+                    trackNoteEl.classList.remove('hidden');
+                } else {
+                    trackNoteEl.classList.add('hidden');
+                }
             }
         }
 
-        // Bağlantı / Oynatma Hata Mesajı
         const errBox = document.querySelector(`[data-surah-error="${item.id}"]`);
         if (errBox) {
             const hasErr = isCurrent && surahAudioState.status === 'error' && surahAudioState.errorMessage;
@@ -2959,7 +3131,7 @@ if (surahAudioEl) {
         syncSurahAudioUI();
     });
     surahAudioEl.addEventListener('canplay', () => {
-        if (!surahAudioEl.paused) {
+        if (!surahAudioEl.paused && surahAudioState.status === 'loading') {
             surahAudioState.status = 'playing';
             syncSurahAudioUI();
         }
@@ -2969,8 +3141,10 @@ if (surahAudioEl) {
         syncSurahAudioUI();
     });
     surahAudioEl.addEventListener('waiting', () => {
-        surahAudioState.status = 'loading';
-        syncSurahAudioUI();
+        if (!surahAudioEl.paused) {
+            surahAudioState.status = 'loading';
+            syncSurahAudioUI();
+        }
     });
     surahAudioEl.addEventListener('timeupdate', () => {
         surahAudioState.currentTime = surahAudioEl.currentTime || 0;
@@ -2988,23 +3162,32 @@ if (surahAudioEl) {
                 if (rangeEl && dur > 0) {
                     rangeEl.value = String(Math.min(100, Math.round((cur / dur) * 100)));
                 }
-                if (timeEl) {
+                if (timeEl && surahAudioState.status === 'playing') {
                     timeEl.textContent = `${formatAudioSeconds(cur)} / ${dur > 0 ? formatAudioSeconds(dur) : '--:--'}`;
                 }
             }
         }
     });
     surahAudioEl.addEventListener('ended', () => {
+        const activeItem = SURAHS_AND_DUAS.find((x) => x.id === surahAudioState.activeId);
+        if (activeItem && surahAudioState.trackIndex + 1 < surahAudioState.tracks.length) {
+            surahAudioState.trackIndex += 1;
+            playCurrentTrackFromIndex(activeItem);
+            return;
+        }
         stopSurahAudio(true);
     });
     surahAudioEl.addEventListener('error', () => {
-        if (surahAudioState.activeId) {
+        if (surahAudioState.activeId && surahAudioState.status !== 'idle') {
             const activeItem = SURAHS_AND_DUAS.find((x) => x.id === surahAudioState.activeId);
+            const failedTrack = surahAudioState.tracks[surahAudioState.trackIndex] || '';
             surahAudioState.status = 'error';
-            surahAudioState.errorMessage = 'Ses dosyası yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+            surahAudioState.errorMessage = activeItem?.isLocalAudio
+                ? `Ses dosyası bulunamadı veya yüklenemedi (${failedTrack}).`
+                : 'Ses dosyası yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
             syncSurahAudioUI();
             if (activeItem) {
-                showToast('Ses Bağlantı Hatası', `${activeItem.title} ses kaydına erişilemedi; internet bağlantınızı kontrol edin.`, 'amber');
+                showToast('Ses Bağlantı Hatası', `${activeItem.title} ses kaydına erişilemedi.`, 'amber');
             }
         }
     });
@@ -3041,6 +3224,8 @@ function renderSurahList() {
     filtered.forEach((item) => {
         const isExpanded = expandedSurahId === item.id;
         const isSure = item.type === 'sure';
+        const hasAudio = getItemAudioTracks(item).length > 0;
+        const reciterCredit = item.audioReciterLabel || 'Hafız: Mishary Alafasy';
 
         const card = document.createElement('div');
         card.className = `rounded-2xl border transition-all overflow-hidden ${
@@ -3078,7 +3263,7 @@ function renderSurahList() {
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
                     ${
-                        item.audioUrl
+                        hasAudio
                             ? `<button type="button" data-surah-mp3-btn="${item.id}" data-compact="1"
                                 class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer">
                                 <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i>
@@ -3097,8 +3282,8 @@ function renderSurahList() {
 
             <div class="${isExpanded ? 'block' : 'hidden'} px-4 pb-5 pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-4 overflow-hidden">
                 ${
-                    item.audioUrl
-                        ? `<!-- Arapça Hafız Sesli Okuma Kontrol Barı -->
+                    hasAudio
+                        ? `<!-- Arapça Sesli Okuma Kontrol Barı -->
                         <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <button type="button" data-surah-mp3-btn="${item.id}" data-compact="0"
@@ -3106,10 +3291,11 @@ function renderSurahList() {
                                     <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Dinle (Hafız)</span>
                                 </button>
-                                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Hafız: Mishary Alafasy</span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">${reciterCredit}</span>
                             </div>
 
                             <div data-surah-progress-box="${item.id}" class="hidden pt-1 space-y-1">
+                                <span data-surah-track-note="${item.id}" class="hidden inline-block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"></span>
                                 <div class="flex items-center gap-2.5">
                                     <input type="range" min="0" max="100" value="0" data-surah-seek="${item.id}" aria-label="Ses ilerleme çubuğu"
                                         class="flex-1 accent-emerald-600 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer" />
