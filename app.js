@@ -2864,10 +2864,12 @@ const SURAHS_AND_DUAS = [
         id: 'rabbena',
         type: 'dua',
         audioUrls: [
-            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/208.mp3',
-            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/1791.mp3'
+            '/audio/dualar/rabbena.mp3',
+            '/audio/dualar/rabbenagfirli.mp3'
         ],
-        audioTrackLabels: ['Rabbenâ Âtinâ (Bakara 201)', 'Rabbenâğfirli (İbrahim 41)'],
+        audioTrackLabels: ['Rabbenâ Âtinâ', 'Rabbenâğfirli'],
+        audioReciterLabel: 'Namaz Duası Kaydı',
+        isLocalAudio: true,
         title: 'Rabbenâ Âtinâ ve Rabbenağfirlî Duaları',
         badge: 'Namaz Duası • Selam Öncesi',
         info: 'Namazların son oturuşunda Salli-Barik dualarından sonra selam vermeden önce okunur.',
@@ -3064,7 +3066,8 @@ function syncSurahAudioUI() {
                     ? 'px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
             } else {
-                btn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i><span>${isCompact ? 'Dinle' : 'Dinle (Hafız)'}</span>`;
+                const defaultLabel = (isCompact || item.type === 'dua') ? 'Dinle' : 'Dinle (Hafız)';
+                btn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i><span>${defaultLabel}</span>`;
                 btn.className = isCompact
                     ? 'px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
