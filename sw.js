@@ -4,14 +4,14 @@
  * - İnternet olmadığında çevrimdışı (Offline Cache) çalışmaya devam eder.
  */
 
-const CACHE_NAME = 'bakvakitgeldi-pwa-v32';
+const CACHE_NAME = 'bakvakitgeldi-pwa-v33';
 const CORE_ASSETS = [
     './',
     './index.html',
     './gizlilik.html',
-    './style.css?v=32',
-    './app.js?v=32',
-    './manifest.json?v=32',
+    './style.css?v=33',
+    './app.js?v=33',
+    './manifest.json?v=33',
     './logo.png?v=2',
     './icons/icon-96x96.png',
     './icons/icon-192x192.png',
@@ -117,6 +117,8 @@ self.addEventListener('fetch', (event) => {
     if (req.url.includes('/_vercel/')) return;
 
     const isSameOrigin = req.url.startsWith(self.location.origin);
+    // Harici harita karoları (OpenStreetMap), Overpass API ve Aladhan API isteklerini doğrudan ağa bırak
+    if (!isSameOrigin) return;
 
     event.respondWith(
         fetch(req, isSameOrigin ? { cache: 'no-cache' } : undefined)

@@ -24,7 +24,9 @@ const STORAGE_KEYS = {
     KAZA_RESET_V3: 'bakvakitgeldi_kaza_reset_v3',
     KAZA_START_DATE: 'bakvakitgeldi_kaza_start_date_v2',
     QR_CUSTOM_URL: 'bakvakitgeldi_qr_custom_url_v1',
-    LOCATION_PROMPT_DONE: 'bakvakitgeldi_location_prompt_done_v1'
+    LOCATION_PROMPT_DONE: 'bakvakitgeldi_location_prompt_done_v1',
+    KAZA_ORUCU: 'bakvakitgeldi_kaza_orucu_v1',
+    IMSAKIYE_CACHE: 'bakvakitgeldi_imsakiye_cache_v1'
 };
 
 // Firebase Firestore Bulut Yapılandırması (Varsayılan 공용 Firestore REST & Çok Katmanlı Bulut Yedekleme)
@@ -271,6 +273,12 @@ const state = {
         yatsi: 0
     },
     kazaStartDate: toDateKey(new Date()),
+    kazaOrucu: {
+        remaining: 0,
+        completed: 0,
+        note: ''
+    },
+    imsakiyeCache: {},
     timingsCache: {},
     selectedDateTimings: getFallbackTimings('Istanbul'),
     todayTimings: getFallbackTimings('Istanbul'),
@@ -461,6 +469,7 @@ function scheduleCloudSync() {
         dailyRecords: state.dailyRecords,
         kazaCounts: sanitizeKazaCounts(state.kazaCounts),
         kazaStartDate: state.kazaStartDate,
+        kazaOrucu: sanitizeKazaOrucu(state.kazaOrucu),
         kazaResetVersion: 3,
         selectedCity: state.selectedCity,
         updatedAt: state.updatedAt
@@ -539,7 +548,8 @@ async function restoreFromCloudIfNeeded(showNotification = false) {
     }
 
     const localHasData = Object.keys(state.dailyRecords).length > 0
-        || Object.values(state.kazaCounts).some((v) => v > 0);
+        || Object.values(state.kazaCounts).some((v) => v > 0)
+        || (state.kazaOrucu && (state.kazaOrucu.remaining > 0 || state.kazaOrucu.completed > 0));
 
     if (restoredPayload) {
         const isCloudV3 = restoredPayload.kazaResetVersion === 3;
@@ -557,6 +567,7 @@ async function restoreFromCloudIfNeeded(showNotification = false) {
         dailyRecords: state.dailyRecords,
         kazaCounts: sanitizeKazaCounts(state.kazaCounts),
         kazaStartDate: state.kazaStartDate,
+        kazaOrucu: sanitizeKazaOrucu(state.kazaOrucu),
         kazaResetVersion: 3,
         selectedCity: state.selectedCity,
         updatedAt: state.updatedAt || Date.now()
@@ -581,6 +592,10 @@ function applyRestoredPayload(payload, notifyUser = false) {
     if (payload.kazaStartDate && typeof payload.kazaStartDate === 'string') {
         state.kazaStartDate = payload.kazaStartDate;
         localStorage.setItem(STORAGE_KEYS.KAZA_START_DATE, payload.kazaStartDate);
+    }
+    if (payload.kazaOrucu && typeof payload.kazaOrucu === 'object') {
+        state.kazaOrucu = sanitizeKazaOrucu(payload.kazaOrucu);
+        saveKazaOrucu(false);
     }
     if (payload.selectedCity && CITIES.some((c) => c.id === payload.selectedCity)) {
         state.selectedCity = payload.selectedCity;
@@ -1558,8 +1573,36 @@ function loadFromStorage() {
         if (savedNotifLog) {
             state.notifiedLog = JSON.parse(savedNotifLog);
         }
+
+        const savedKazaOrucu = localStorage.getItem(STORAGE_KEYS.KAZA_ORUCU);
+        if (savedKazaOrucu) {
+            state.kazaOrucu = sanitizeKazaOrucu(JSON.parse(savedKazaOrucu));
+        }
+
+        const savedImsakiyeCache = localStorage.getItem(STORAGE_KEYS.IMSAKIYE_CACHE);
+        if (savedImsakiyeCache) {
+            state.imsakiyeCache = JSON.parse(savedImsakiyeCache);
+        }
     } catch (err) {
         console.error('Veri okuma hatası:', err);
+    }
+}
+
+function sanitizeKazaOrucu(raw = {}) {
+    return {
+        remaining: Math.max(0, Math.floor(Number(raw.remaining) || 0)),
+        completed: Math.max(0, Math.floor(Number(raw.completed) || 0)),
+        note: typeof raw.note === 'string' ? raw.note.slice(0, 240) : ''
+    };
+}
+
+function saveKazaOrucu(triggerCloud = true) {
+    try {
+        state.kazaOrucu = sanitizeKazaOrucu(state.kazaOrucu);
+        localStorage.setItem(STORAGE_KEYS.KAZA_ORUCU, JSON.stringify(state.kazaOrucu));
+        if (triggerCloud) scheduleCloudSync();
+    } catch (err) {
+        console.error('Kaza orucu kaydetme hatası:', err);
     }
 }
 
@@ -1842,6 +1885,8 @@ function updateLiveClockAndCountdown() {
     document.getElementById('countdownDisplay').textContent =
         `${String(remHours).padStart(2, '0')} sa ${String(remMinutes).padStart(2, '0')} dk ${String(remSeconds).padStart(2, '0')} sn`;
     document.getElementById('vakitTimeProgress').style.width = `${elapsedPercent}%`;
+
+    updateImsakiyeCountdown();
 
     const prevActiveVakit = state.activeVakitKeyNow;
     state.activeVakitKeyNow = currentItem.key;
@@ -2435,6 +2480,7 @@ function setSelectedCity(cityId) {
     updateQiblaForSelectedCity();
     renderNotificationUI();
     syncPrayerTimings(false);
+    renderImsakiyeSection(false);
     scheduleCloudSync();
 }
 
@@ -4535,11 +4581,27 @@ function switchMainTab(tabName) {
         quiz: {
             btn: document.getElementById('tabQuizBtn'),
             section: document.getElementById('quizSection')
+        },
+        mosques: {
+            btn: document.getElementById('tabMosquesBtn'),
+            section: document.getElementById('mosquesSection')
+        },
+        fastingKaza: {
+            btn: document.getElementById('tabFastingKazaBtn'),
+            section: document.getElementById('fastingKazaSection')
+        },
+        imsakiye: {
+            btn: document.getElementById('tabImsakiyeBtn'),
+            section: document.getElementById('imsakiyeSection')
+        },
+        religiousDays: {
+            btn: document.getElementById('tabReligiousDaysBtn'),
+            section: document.getElementById('religiousDaysSection')
         }
     };
 
-    const baseActiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
-    const baseInactiveClass = 'relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
+    const baseActiveClass = 'relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
+    const baseInactiveClass = 'relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];
@@ -4564,6 +4626,15 @@ function switchMainTab(tabName) {
     } else if (tabName === 'zikir') {
         renderZikirPresetPills();
         renderZikirUI(false);
+    } else if (tabName === 'mosques') {
+        initMosquesSectionOnOpen();
+    } else if (tabName === 'fastingKaza') {
+        renderFastingKazaSection();
+    } else if (tabName === 'imsakiye') {
+        renderImsakiyeSection(false);
+        updateImsakiyeCountdown();
+    } else if (tabName === 'religiousDays') {
+        renderReligiousDaysSection();
     }
 
     trackVercelEvent('Tab_View', { tab: tabName, city: state.selectedCity });
@@ -4866,6 +4937,9 @@ function renderAll() {
     syncFeedbackToggleButtonsUI();
     renderNotificationUI();
     renderStats();
+    renderFastingKazaSection();
+    renderReligiousDaysSection();
+    renderImsakiyeSection(false);
     renderQrShareUI();
 }
 
@@ -5023,7 +5097,7 @@ function setupEventListeners() {
         }, 1500);
     });
 
-    // Ana Sekme Geçişleri (8 Modül)
+    // Ana Sekme Geçişleri (12 Modül)
     document.getElementById('tabDailyBtn')?.addEventListener('click', () => switchMainTab('daily'));
     document.getElementById('tabKazaBtn')?.addEventListener('click', () => switchMainTab('kaza'));
     document.getElementById('tabQiblaBtn')?.addEventListener('click', () => switchMainTab('qibla'));
@@ -5035,6 +5109,62 @@ function setupEventListeners() {
     document.getElementById('tabZekatBtn')?.addEventListener('click', () => switchMainTab('zekat'));
     document.getElementById('tabZikirBtn')?.addEventListener('click', () => switchMainTab('zikir'));
     document.getElementById('tabQuizBtn')?.addEventListener('click', () => switchMainTab('quiz'));
+    document.getElementById('tabMosquesBtn')?.addEventListener('click', () => switchMainTab('mosques'));
+    document.getElementById('tabFastingKazaBtn')?.addEventListener('click', () => switchMainTab('fastingKaza'));
+    document.getElementById('tabImsakiyeBtn')?.addEventListener('click', () => switchMainTab('imsakiye'));
+    document.getElementById('tabReligiousDaysBtn')?.addEventListener('click', () => switchMainTab('religiousDays'));
+
+    // Yakındaki Camiler Etkileşimleri
+    document.getElementById('refreshMosquesBtn')?.addEventListener('click', () => {
+        refreshMosquesNow(true);
+    });
+    document.getElementById('fallbackCityMosquesBtn')?.addEventListener('click', () => {
+        useSelectedCityForMosques();
+    });
+    document.getElementById('mosqueListContainer')?.addEventListener('click', (e) => {
+        const dirBtn = e.target.closest('[data-mosque-dir-idx]');
+        if (dirBtn) {
+            const idx = Number(dirBtn.getAttribute('data-mosque-dir-idx'));
+            const mosque = mosquesState.mosques[idx];
+            if (mosque) {
+                openMosqueDirections(mosque.lat, mosque.lng, mosque.name);
+            }
+            return;
+        }
+        const focusBtn = e.target.closest('[data-mosque-focus-idx]');
+        if (focusBtn) {
+            const idx = Number(focusBtn.getAttribute('data-mosque-focus-idx'));
+            focusMosqueOnMap(idx);
+        }
+    });
+
+    // Kaza Orucu Takibi Etkileşimleri
+    document.getElementById('kazaOrucuDecBtn')?.addEventListener('click', () => adjustFastingKaza(-1));
+    document.getElementById('kazaOrucuIncBtn')?.addEventListener('click', () => adjustFastingKaza(1));
+    document.querySelectorAll('[data-fasting-add]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const amount = Number(btn.getAttribute('data-fasting-add')) || 0;
+            if (amount > 0) adjustFastingKaza(amount);
+        });
+    });
+    document.getElementById('kazaOrucuResetBtn')?.addEventListener('click', resetFastingKaza);
+    document.getElementById('kazaOrucuNote')?.addEventListener('input', (e) => {
+        state.kazaOrucu.note = e.target.value;
+        saveKazaOrucu(true);
+    });
+
+    // Ramazan İmsakiyesi Etkileşimleri
+    document.getElementById('refreshImsakiyeBtn')?.addEventListener('click', () => {
+        renderImsakiyeSection(true);
+    });
+
+    // Dini Günler ve Geceler Filtre Etkileşimleri
+    document.getElementById('religiousDaysFilterGroup')?.addEventListener('click', (e) => {
+        const filterBtn = e.target.closest('[data-rd-filter]');
+        if (!filterBtn) return;
+        religiousDaysFilter = filterBtn.getAttribute('data-rd-filter') || 'upcoming';
+        renderReligiousDaysSection();
+    });
 
     // Özel Dualar ve Zikir Rehberi Etkileşimleri
     document.getElementById('specialDuaCategoriesGrid')?.addEventListener('click', (e) => {
@@ -5262,6 +5392,852 @@ function setupEventListeners() {
     });
 }
 
+// ============================================================================
+// 12. YAKINDAKİ CAMİLER (CANLI LEAFLET HARİTA + OVERPASS API)
+// ============================================================================
+
+const MOSQUE_SEARCH_RADIUS_M = 3000;
+const MOSQUE_AUTO_REFRESH_DISTANCE_M = 300;
+
+const mosquesState = {
+    map: null,
+    userMarker: null,
+    radiusCircle: null,
+    markersLayer: null,
+    watchId: null,
+    currentCoords: null,
+    lastFetchCoords: null,
+    isFetching: false,
+    mosques: [],
+    markerRefs: []
+};
+
+function escapeHtmlSafe(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function haversineDistanceMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+        + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2))
+        * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistanceLabel(meters) {
+    const m = Math.round(meters);
+    if (m < 1000) return `${m} m`;
+    return `${(m / 1000).toFixed(2).replace('.', ',')} km`;
+}
+
+function openMosqueDirections(lat, lng, mosqueName) {
+    const safeName = mosqueName || 'Cami';
+    if (window.AndroidNotification && typeof window.AndroidNotification.openDirections === 'function') {
+        window.AndroidNotification.openDirections(Number(lat), Number(lng), safeName);
+        return;
+    }
+    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
+    window.open(mapsUrl, '_blank', 'noopener,noreferrer');
+}
+
+function ensureMosquesMapInitialized(lat, lng) {
+    const mapEl = document.getElementById('mosqueMap');
+    if (!mapEl || typeof window.L === 'undefined') return null;
+
+    if (!mosquesState.map) {
+        mosquesState.map = window.L.map(mapEl, { zoomControl: true }).setView([lat, lng], 15);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(mosquesState.map);
+        mosquesState.markersLayer = window.L.layerGroup().addTo(mosquesState.map);
+    }
+
+    const userIcon = window.L.divIcon({
+        className: 'bakvakit-user-icon-wrapper',
+        html: '<div class="user-location-pulse" title="Mevcut Konumunuz"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+    });
+
+    if (!mosquesState.userMarker) {
+        mosquesState.userMarker = window.L.marker([lat, lng], { icon: userIcon, zIndexOffset: 1000 })
+            .addTo(mosquesState.map)
+            .bindPopup('<strong>Mevcut Konumunuz</strong>');
+    } else {
+        mosquesState.userMarker.setLatLng([lat, lng]);
+    }
+
+    if (!mosquesState.radiusCircle) {
+        mosquesState.radiusCircle = window.L.circle([lat, lng], {
+            radius: MOSQUE_SEARCH_RADIUS_M,
+            color: '#059669',
+            weight: 1.5,
+            fillColor: '#10b981',
+            fillOpacity: 0.07
+        }).addTo(mosquesState.map);
+    } else {
+        mosquesState.radiusCircle.setLatLng([lat, lng]);
+    }
+
+    return mosquesState.map;
+}
+
+function buildMosquePopupNode(mosque) {
+    const wrap = document.createElement('div');
+    wrap.className = 'space-y-2 min-w-[170px]';
+
+    const title = document.createElement('div');
+    title.className = 'font-bold text-xs text-slate-900';
+    title.textContent = mosque.name;
+
+    const dist = document.createElement('div');
+    dist.className = 'text-[11px] font-semibold text-emerald-700';
+    dist.textContent = `Mesafe: ${formatDistanceLabel(mosque.distanceMeters)}`;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'w-full px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer';
+    btn.textContent = 'Yol Tarifi Al';
+    btn.addEventListener('click', () => openMosqueDirections(mosque.lat, mosque.lng, mosque.name));
+
+    wrap.appendChild(title);
+    wrap.appendChild(dist);
+    wrap.appendChild(btn);
+    return wrap;
+}
+
+function renderMosquesMapAndList() {
+    const listEl = document.getElementById('mosqueListContainer');
+    const badgeEl = document.getElementById('mosquesCountBadge');
+    if (!listEl) return;
+
+    if (mosquesState.currentCoords) {
+        mosquesState.mosques.forEach((m) => {
+            m.distanceMeters = haversineDistanceMeters(
+                mosquesState.currentCoords.lat,
+                mosquesState.currentCoords.lng,
+                m.lat,
+                m.lng
+            );
+        });
+        mosquesState.mosques.sort((a, b) => a.distanceMeters - b.distanceMeters);
+    }
+
+    if (mosquesState.markersLayer && typeof window.L !== 'undefined') {
+        mosquesState.markersLayer.clearLayers();
+        mosquesState.markerRefs = [];
+
+        const mosquePinIcon = window.L.divIcon({
+            className: 'bakvakit-mosque-icon-wrapper',
+            html: '<div class="mosque-map-pin">🕌</div>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            popupAnchor: [0, -14]
+        });
+
+        mosquesState.mosques.forEach((mosque) => {
+            const marker = window.L.marker([mosque.lat, mosque.lng], { icon: mosquePinIcon })
+                .addTo(mosquesState.markersLayer)
+                .bindPopup(() => buildMosquePopupNode(mosque));
+            mosquesState.markerRefs.push(marker);
+        });
+    }
+
+    if (badgeEl) {
+        badgeEl.textContent = `${mosquesState.mosques.length} Cami Bulundu`;
+    }
+
+    if (mosquesState.mosques.length === 0) {
+        listEl.innerHTML = `
+            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
+                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    ${mosquesState.isFetching ? 'Çevredeki camiler taranıyor...' : '3 km çevrede kayıtlı cami bulunamadı.'}
+                </p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Konumunuzun güncel olduğundan emin olun veya "Yenile" butonuna dokunun.
+                </p>
+            </div>
+        `;
+        return;
+    }
+
+    listEl.innerHTML = mosquesState.mosques.map((m, idx) => `
+        <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-emerald-400/50 transition">
+            <button type="button" data-mosque-focus-idx="${idx}" class="text-left min-w-0 flex-1 space-y-1 cursor-pointer">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">🕌 ${escapeHtmlSafe(m.name)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                        ${formatDistanceLabel(m.distanceMeters)}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    ${escapeHtmlSafe(m.address || 'Harita üzerinde odaklamak için dokunun')}
+                </p>
+            </button>
+
+            <button type="button" data-mosque-dir-idx="${idx}"
+                class="self-start sm:self-auto shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                <i data-lucide="navigation" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Yol Tarifi Al</span>
+            </button>
+        </div>
+    `).join('');
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}
+
+function focusMosqueOnMap(idx) {
+    const mosque = mosquesState.mosques[idx];
+    const marker = mosquesState.markerRefs[idx];
+    if (!mosque || !mosquesState.map) return;
+    mosquesState.map.setView([mosque.lat, mosque.lng], 16, { animate: true });
+    if (marker) {
+        marker.openPopup();
+    }
+}
+
+async function fetchNearbyMosquesOverpass(lat, lng, centerMap = true) {
+    if (mosquesState.isFetching) return;
+    mosquesState.isFetching = true;
+
+    const statusEl = document.getElementById('mosquesLocationStatus');
+    const refreshIcon = document.getElementById('mosquesRefreshIcon');
+    const badgeEl = document.getElementById('mosquesCountBadge');
+    if (refreshIcon) refreshIcon.classList.add('animate-spin');
+    if (badgeEl) badgeEl.textContent = 'Taranıyor...';
+
+    const map = ensureMosquesMapInitialized(lat, lng);
+    if (map && centerMap) {
+        map.setView([lat, lng], 14);
+        setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    const query = `[out:json][timeout:15];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng});relation["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng}););out center;`;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 16000);
+
+    try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: `data=${encodeURIComponent(query)}`,
+            signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const elements = Array.isArray(json?.elements) ? json.elements : [];
+
+        const parsed = [];
+        elements.forEach((el) => {
+            const mLat = el.lat ?? el.center?.lat;
+            const mLng = el.lon ?? el.center?.lon;
+            if (typeof mLat !== 'number' || typeof mLng !== 'number') return;
+
+            const tags = el.tags || {};
+            const name = tags['name:tr'] || tags.name || tags.official_name || 'Cami / Mescid';
+            const addrParts = [tags['addr:street'], tags['addr:neighbourhood'], tags['addr:district']].filter(Boolean);
+            const address = addrParts.join(', ');
+
+            // Aynı caminin hem node hem way olarak gelmesini engelle
+            const isDup = parsed.some((prev) =>
+                prev.name.toLowerCase() === name.toLowerCase()
+                && haversineDistanceMeters(prev.lat, prev.lng, mLat, mLng) < 40
+            );
+            if (isDup) return;
+
+            parsed.push({
+                id: `${el.type}_${el.id}`,
+                name,
+                address,
+                lat: mLat,
+                lng: mLng,
+                distanceMeters: haversineDistanceMeters(lat, lng, mLat, mLng)
+            });
+        });
+
+        parsed.sort((a, b) => a.distanceMeters - b.distanceMeters);
+        mosquesState.mosques = parsed;
+        mosquesState.lastFetchCoords = { lat, lng };
+
+        const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const lastEl = document.getElementById('mosquesLastUpdated');
+        if (lastEl) lastEl.textContent = `Son güncelleme: ${nowStr}`;
+        if (statusEl) {
+            statusEl.textContent = `Konumunuza 3 km çevrede ${parsed.length} cami bulundu (${lat.toFixed(4)}°, ${lng.toFixed(4)}°).`;
+        }
+    } catch (err) {
+        clearTimeout(timeoutId);
+        if (statusEl) {
+            statusEl.textContent = 'Overpass harita verisi şu an alınamadı. Lütfen birkaç saniye sonra "Yenile"ye basın.';
+        }
+        showToast('Harita Verisi Alınamadı', 'Overpass API geçici olarak meşgul olabilir; tekrar deneyebilirsiniz.', 'amber');
+    } finally {
+        mosquesState.isFetching = false;
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        renderMosquesMapAndList();
+    }
+}
+
+function handleMosquePositionUpdate(lat, lng, sourceLabel = 'GPS', forceFetch = false) {
+    const firstFix = !mosquesState.currentCoords;
+    mosquesState.currentCoords = { lat, lng };
+
+    const map = ensureMosquesMapInitialized(lat, lng);
+    if (map) {
+        setTimeout(() => map.invalidateSize(), 100);
+    }
+
+    const movedSinceLastFetch = mosquesState.lastFetchCoords
+        ? haversineDistanceMeters(
+            mosquesState.lastFetchCoords.lat,
+            mosquesState.lastFetchCoords.lng,
+            lat,
+            lng
+        )
+        : Infinity;
+
+    if (forceFetch || firstFix || movedSinceLastFetch >= MOSQUE_AUTO_REFRESH_DISTANCE_M) {
+        fetchNearbyMosquesOverpass(lat, lng, firstFix || forceFetch);
+    } else {
+        const statusEl = document.getElementById('mosquesLocationStatus');
+        if (statusEl) {
+            statusEl.textContent = `${sourceLabel} aktif (${lat.toFixed(4)}°, ${lng.toFixed(4)}°) • Hareket: ${Math.round(movedSinceLastFetch)} m`;
+        }
+        renderMosquesMapAndList();
+    }
+}
+
+function startMosquesWatchPosition() {
+    const statusEl = document.getElementById('mosquesLocationStatus');
+    if (!navigator.geolocation) {
+        if (statusEl) statusEl.textContent = 'Tarayıcı konum izni desteklenmiyor; seçili il merkezi gösteriliyor.';
+        useSelectedCityForMosques();
+        return;
+    }
+
+    if (mosquesState.watchId !== null) return;
+
+    if (statusEl && !mosquesState.currentCoords) {
+        statusEl.textContent = 'Canlı GPS konumu alınıyor... (İzin verdiğinizde yakındaki camiler otomatik listelenir)';
+    }
+
+    mosquesState.watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+            handleMosquePositionUpdate(pos.coords.latitude, pos.coords.longitude, 'Canlı GPS', false);
+        },
+        () => {
+            if (mosquesState.watchId !== null) {
+                navigator.geolocation.clearWatch(mosquesState.watchId);
+                mosquesState.watchId = null;
+            }
+            if (!mosquesState.currentCoords) {
+                useSelectedCityForMosques();
+            }
+            if (statusEl) {
+                statusEl.textContent = 'GPS konum izni alınamadı; seçili il merkezine göre camiler gösteriliyor.';
+            }
+        },
+        { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }
+    );
+}
+
+function useSelectedCityForMosques() {
+    const cityObj = getCityById(state.selectedCity);
+    const statusEl = document.getElementById('mosquesLocationStatus');
+    if (statusEl) {
+        statusEl.textContent = `${cityObj.name} il merkezi çevresindeki camiler gösteriliyor.`;
+    }
+    handleMosquePositionUpdate(cityObj.lat, cityObj.lng, `${cityObj.name} Merkezi`, true);
+}
+
+function refreshMosquesNow(force = true) {
+    if (mosquesState.currentCoords) {
+        fetchNearbyMosquesOverpass(mosquesState.currentCoords.lat, mosquesState.currentCoords.lng, force);
+        return;
+    }
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (pos) => handleMosquePositionUpdate(pos.coords.latitude, pos.coords.longitude, 'Canlı GPS', true),
+            () => useSelectedCityForMosques(),
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    } else {
+        useSelectedCityForMosques();
+    }
+}
+
+function initMosquesSectionOnOpen() {
+    const cityObj = getCityById(state.selectedCity);
+    const initCoords = mosquesState.currentCoords || { lat: cityObj.lat, lng: cityObj.lng };
+    const map = ensureMosquesMapInitialized(initCoords.lat, initCoords.lng);
+    if (map) {
+        setTimeout(() => map.invalidateSize(), 150);
+    }
+    startMosquesWatchPosition();
+}
+
+// ============================================================================
+// 13. KAZA ORUCU TAKİBİ
+// ============================================================================
+
+function renderFastingKazaSection() {
+    const data = sanitizeKazaOrucu(state.kazaOrucu);
+    state.kazaOrucu = data;
+
+    const remEl = document.getElementById('kazaOrucuRemainingDisplay');
+    const badgeEl = document.getElementById('kazaOrucuStatusBadge');
+    const decBtn = document.getElementById('kazaOrucuDecBtn');
+    const statRemEl = document.getElementById('kazaOrucuStatRemaining');
+    const statCompEl = document.getElementById('kazaOrucuStatCompleted');
+    const statTotalEl = document.getElementById('kazaOrucuStatTotal');
+    const noteEl = document.getElementById('kazaOrucuNote');
+    const tabBadgeEl = document.getElementById('kazaOrucuBadge');
+
+    if (remEl) {
+        remEl.textContent = data.remaining;
+        remEl.className = `min-w-[58px] text-center font-mono font-extrabold text-2xl sm:text-3xl ${
+            data.remaining > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+        }`;
+    }
+
+    if (badgeEl) {
+        badgeEl.textContent = data.remaining > 0 ? `${data.remaining} Gün Borç` : 'Borç Yok ✓';
+        badgeEl.className = data.remaining > 0
+            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
+            : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25';
+    }
+
+    if (decBtn) {
+        decBtn.disabled = data.remaining === 0;
+        decBtn.className = data.remaining > 0
+            ? 'px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95 bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 cursor-pointer'
+            : 'px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed';
+    }
+
+    if (statRemEl) statRemEl.textContent = `${data.remaining} Gün`;
+    if (statCompEl) statCompEl.textContent = `${data.completed} Gün`;
+    if (statTotalEl) statTotalEl.textContent = `${data.remaining + data.completed} Gün`;
+    if (noteEl && noteEl.value !== data.note) {
+        noteEl.value = data.note || '';
+    }
+
+    if (tabBadgeEl) {
+        tabBadgeEl.textContent = data.remaining;
+        tabBadgeEl.className = data.remaining > 0
+            ? 'absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
+            : 'absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
+    }
+}
+
+function adjustFastingKaza(delta) {
+    const data = sanitizeKazaOrucu(state.kazaOrucu);
+    if (delta < 0) {
+        if (data.remaining <= 0) return;
+        const step = Math.min(data.remaining, Math.abs(delta));
+        data.remaining -= step;
+        data.completed += step;
+        playSoftCheckSound();
+    } else if (delta > 0) {
+        data.remaining += delta;
+    }
+    state.kazaOrucu = data;
+    saveKazaOrucu(true);
+    renderFastingKazaSection();
+}
+
+function resetFastingKaza() {
+    if (!confirm('Kaza orucu kalan borç ve tutulan sayaçlarını sıfırlamak istediğinize emin misiniz?')) {
+        return;
+    }
+    state.kazaOrucu = { remaining: 0, completed: 0, note: state.kazaOrucu?.note || '' };
+    saveKazaOrucu(true);
+    renderFastingKazaSection();
+    showToast('Kaza Orucu Sıfırlandı', 'Kaza orucu sayaçları sıfırlandı.', 'emerald');
+}
+
+// ============================================================================
+// 14. RAMAZAN İMSAKİYESİ (30 GÜNLÜK TABLO + CANLI İFTAR / SAHUR GERİ SAYIMI)
+// ============================================================================
+
+const RAMADAN_CONFIG = {
+    hijriYear: 1448,
+    startDateKey: '2027-02-08', // 1 Ramazan 1448 (Resmi Diyanet Takvimi)
+    totalRows: 30,
+    ramadanDaysCount: 29, // 29 Ramazan 1448 = 8 Mart 2027 Arefe; 30. satır 9 Mart (Bayram 1. Gün)
+    kadirDateKey: '2027-03-05',
+    arefeDateKey: '2027-03-08'
+};
+
+let imsakiyeFetchActiveCity = null;
+
+function saveImsakiyeCache() {
+    try {
+        localStorage.setItem(STORAGE_KEYS.IMSAKIYE_CACHE, JSON.stringify(state.imsakiyeCache));
+    } catch (e) {
+        console.error('İmsakiye önbellek hatası:', e);
+    }
+}
+
+function updateImsakiyeCountdown() {
+    const labelEl = document.getElementById('imsakiyeNextTargetLabel');
+    const timeEl = document.getElementById('imsakiyeNextTargetTime');
+    const dispEl = document.getElementById('imsakiyeCountdownDisplay');
+    const progEl = document.getElementById('imsakiyeCountdownProgress');
+    const statusPillEl = document.getElementById('imsakiyeRamadanStatusPill');
+    const subHintEl = document.getElementById('imsakiyeSubHint');
+    if (!dispEl || !labelEl) return;
+
+    const now = new Date();
+    const todayKey = toDateKey(now);
+    const t = state.todayTimings || getFallbackTimings(state.selectedCity);
+
+    const imsakSec = timeStrToMinutes(t.imsak) * 60;
+    const aksamSec = timeStrToMinutes(t.aksam) * 60;
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+    let targetLabel = 'İftara Kalan Süre';
+    let targetTimeStr = t.aksam;
+    let remainingSec = 0;
+    let totalSpanSec = 1;
+    let elapsedSec = 0;
+
+    if (nowSec < imsakSec) {
+        targetLabel = 'Sahura (İmsak) Kalan Süre';
+        targetTimeStr = t.imsak;
+        remainingSec = imsakSec - nowSec;
+        const prevAksam = aksamSec - 86400;
+        totalSpanSec = Math.max(1, imsakSec - prevAksam);
+        elapsedSec = nowSec - prevAksam;
+    } else if (nowSec < aksamSec) {
+        targetLabel = 'İftara (Akşam) Kalan Süre';
+        targetTimeStr = t.aksam;
+        remainingSec = aksamSec - nowSec;
+        totalSpanSec = Math.max(1, aksamSec - imsakSec);
+        elapsedSec = nowSec - imsakSec;
+    } else {
+        targetLabel = 'Yarınki Sahura (İmsak) Kalan Süre';
+        targetTimeStr = t.imsak;
+        remainingSec = (imsakSec + 86400) - nowSec;
+        totalSpanSec = Math.max(1, (imsakSec + 86400) - aksamSec);
+        elapsedSec = nowSec - aksamSec;
+    }
+
+    const h = Math.floor(remainingSec / 3600);
+    const m = Math.floor((remainingSec % 3600) / 60);
+    const s = remainingSec % 60;
+
+    labelEl.textContent = targetLabel;
+    if (timeEl) timeEl.textContent = targetTimeStr;
+    dispEl.textContent = `${String(h).padStart(2, '0')} sa ${String(m).padStart(2, '0')} dk ${String(s).padStart(2, '0')} sn`;
+    if (progEl) {
+        const pct = Math.min(100, Math.max(0, Math.round((elapsedSec / totalSpanSec) * 100)));
+        progEl.style.width = `${pct}%`;
+    }
+
+    const startDate = parseDateKey(RAMADAN_CONFIG.startDateKey);
+    const todayMidnight = parseDateKey(todayKey);
+    const diffFromStart = Math.round((todayMidnight - startDate) / 86400000);
+    const cityObj = getCityById(state.selectedCity);
+
+    if (statusPillEl) {
+        if (diffFromStart < 0) {
+            statusPillEl.textContent = `1448 Ramazan Başlangıcına ${Math.abs(diffFromStart)} Gün Kaldı • 8 Şubat 2027`;
+        } else if (diffFromStart < RAMADAN_CONFIG.ramadanDaysCount) {
+            statusPillEl.textContent = `Mübarek Ramazan'ın ${diffFromStart + 1}. Günü • Hayırlı Ramazanlar`;
+        } else {
+            statusPillEl.textContent = `1448 Hicri Ramazan İmsakiyesi • 8 Şubat – 9 Mart 2027`;
+        }
+    }
+    if (subHintEl) {
+        subHintEl.textContent = `${cityObj.name} için bugün İmsak ${t.imsak} • Akşam (İftar) ${t.aksam}`;
+    }
+}
+
+async function fetchRamadanImsakiyeForCity(cityId, forceRefresh = false) {
+    const cacheKey = `${cityId}_${RAMADAN_CONFIG.hijriYear}`;
+    if (!forceRefresh && Array.isArray(state.imsakiyeCache[cacheKey]) && state.imsakiyeCache[cacheKey].length === RAMADAN_CONFIG.totalRows) {
+        return { rows: state.imsakiyeCache[cacheKey], source: 'cached' };
+    }
+
+    const cityObj = getCityById(cityId);
+    const cleanTime = (val) => String(val || '--:--').split(' ')[0].trim().slice(0, 5);
+
+    try {
+        const [febRes, marRes] = await Promise.all([
+            fetch(`https://api.aladhan.com/v1/calendar/2027/2?latitude=${cityObj.lat}&longitude=${cityObj.lng}&method=13`),
+            fetch(`https://api.aladhan.com/v1/calendar/2027/3?latitude=${cityObj.lat}&longitude=${cityObj.lng}&method=13`)
+        ]);
+        if (!febRes.ok || !marRes.ok) throw new Error('API hata');
+
+        const [febJson, marJson] = await Promise.all([febRes.json(), marRes.json()]);
+        const allDays = [...(febJson?.data || []), ...(marJson?.data || [])];
+
+        const byDateKey = {};
+        allDays.forEach((entry) => {
+            const g = entry?.date?.gregorian?.date; // DD-MM-YYYY
+            const t = entry?.timings;
+            if (!g || !t) return;
+            const [dd, mm, yyyy] = g.split('-');
+            const dKey = `${yyyy}-${mm}-${dd}`;
+            byDateKey[dKey] = {
+                imsak: cleanTime(t.Fajr),
+                gunes: cleanTime(t.Sunrise),
+                ogle: cleanTime(t.Dhuhr),
+                ikindi: cleanTime(t.Asr),
+                aksam: cleanTime(t.Maghrib),
+                yatsi: cleanTime(t.Isha)
+            };
+        });
+
+        const rows = [];
+        const cursor = parseDateKey(RAMADAN_CONFIG.startDateKey);
+        for (let i = 0; i < RAMADAN_CONFIG.totalRows; i++) {
+            const dKey = toDateKey(cursor);
+            const fallback = getFallbackTimings(cityId);
+            const t = byDateKey[dKey] || fallback;
+            rows.push({
+                dayIndex: i + 1,
+                dateKey: dKey,
+                ...t
+            });
+            cursor.setDate(cursor.getDate() + 1);
+        }
+
+        state.imsakiyeCache[cacheKey] = rows;
+        saveImsakiyeCache();
+        return { rows, source: 'live' };
+    } catch (e) {
+        if (Array.isArray(state.imsakiyeCache[cacheKey])) {
+            return { rows: state.imsakiyeCache[cacheKey], source: 'cached' };
+        }
+        const rows = [];
+        const cursor = parseDateKey(RAMADAN_CONFIG.startDateKey);
+        const fallback = getFallbackTimings(cityId);
+        for (let i = 0; i < RAMADAN_CONFIG.totalRows; i++) {
+            rows.push({
+                dayIndex: i + 1,
+                dateKey: toDateKey(cursor),
+                imsak: fallback.imsak,
+                gunes: fallback.gunes,
+                ogle: fallback.ogle,
+                ikindi: fallback.ikindi,
+                aksam: fallback.aksam,
+                yatsi: fallback.yatsi
+            });
+            cursor.setDate(cursor.getDate() + 1);
+        }
+        return { rows, source: 'fallback' };
+    }
+}
+
+async function renderImsakiyeSection(forceRefresh = false) {
+    const cityId = state.selectedCity;
+    const cityObj = getCityById(cityId);
+    const cityBadgeEl = document.getElementById('imsakiyeCityBadge');
+    const sourceBadgeEl = document.getElementById('imsakiyeTableSourceBadge');
+    const tbody = document.getElementById('imsakiyeTableBody');
+
+    if (cityBadgeEl) cityBadgeEl.textContent = cityObj.name;
+    updateImsakiyeCountdown();
+    if (!tbody) return;
+
+    imsakiyeFetchActiveCity = cityId;
+    const { rows, source } = await fetchRamadanImsakiyeForCity(cityId, forceRefresh);
+    if (imsakiyeFetchActiveCity !== cityId) return;
+
+    if (sourceBadgeEl) {
+        sourceBadgeEl.textContent = source === 'live' || source === 'cached'
+            ? `${cityObj.name} • Diyanet Yöntemi (Canlı / Önbellek)`
+            : `${cityObj.name} • Çevrimdışı Tahmini Tablo`;
+    }
+
+    const todayKey = toDateKey(new Date());
+
+    tbody.innerHTML = rows.map((r) => {
+        const isToday = r.dateKey === todayKey;
+        const isKadir = r.dateKey === RAMADAN_CONFIG.kadirDateKey;
+        const isArefe = r.dateKey === RAMADAN_CONFIG.arefeDateKey;
+        const isBayram = r.dayIndex === 30;
+        const dObj = parseDateKey(r.dateKey);
+        const dateLabel = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' });
+
+        let ramazanLabel = `${r.dayIndex}. Ramazan`;
+        if (isBayram) ramazanLabel = '1 Şevval (Bayram)';
+        else if (isKadir) ramazanLabel = `${r.dayIndex}. Ramazan • Kadir`;
+        else if (isArefe) ramazanLabel = `${r.dayIndex}. Ramazan • Arefe`;
+
+        const rowClass = isToday
+            ? 'bg-emerald-500/15 dark:bg-emerald-500/20 ring-2 ring-inset ring-emerald-500 font-bold text-slate-900 dark:text-white'
+            : isKadir
+            ? 'bg-amber-500/10 dark:bg-amber-500/10'
+            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-200';
+
+        return `
+            <tr class="${rowClass} transition-colors">
+                <td class="py-2.5 px-2.5 whitespace-nowrap font-semibold">
+                    <span>${ramazanLabel}</span>
+                    ${isToday ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">Bugün</span>' : ''}
+                </td>
+                <td class="py-2.5 px-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">${dateLabel}</td>
+                <td class="py-2.5 px-2 font-mono font-bold text-emerald-700 dark:text-emerald-400">${r.imsak}</td>
+                <td class="py-2.5 px-2 font-mono">${r.gunes}</td>
+                <td class="py-2.5 px-2 font-mono">${r.ogle}</td>
+                <td class="py-2.5 px-2 font-mono">${r.ikindi}</td>
+                <td class="py-2.5 px-2 font-mono font-bold text-amber-600 dark:text-amber-400">${r.aksam}</td>
+                <td class="py-2.5 px-2 font-mono">${r.yatsi}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// ============================================================================
+// 15. DİNİ GÜNLER VE GECELER TAKVİMİ (2026–2027 DİYANET RESMİ LİSTESİ)
+// ============================================================================
+
+const RELIGIOUS_DAYS_2026_2027 = [
+    // 2026 (1447-1448 Hicri)
+    { dateKey: '2026-01-15', title: 'Miraç Kandili', hijri: '26 Receb 1447', category: 'Kandil', year: 2026 },
+    { dateKey: '2026-02-02', title: 'Berat Kandili', hijri: '14 Şaban 1447', category: 'Kandil', year: 2026 },
+    { dateKey: '2026-02-19', title: 'Ramazan Başlangıcı', hijri: '1 Ramazan 1447', category: 'Ramazan', year: 2026 },
+    { dateKey: '2026-03-16', title: 'Kadir Gecesi', hijri: '26 Ramazan 1447', category: 'Mübarek Gece', year: 2026 },
+    { dateKey: '2026-03-19', title: 'Ramazan Bayramı Arefesi', hijri: '29 Ramazan 1447', category: 'Bayram', year: 2026 },
+    { dateKey: '2026-03-20', title: 'Ramazan Bayramı (1. Gün)', hijri: '1 Şevval 1447', category: 'Bayram', year: 2026, note: '20–22 Mart (3 Gün)' },
+    { dateKey: '2026-05-26', title: 'Kurban Bayramı Arefesi', hijri: '9 Zilhicce 1447', category: 'Bayram', year: 2026 },
+    { dateKey: '2026-05-27', title: 'Kurban Bayramı (1. Gün)', hijri: '10 Zilhicce 1447', category: 'Bayram', year: 2026, note: '27–30 Mayıs (4 Gün)' },
+    { dateKey: '2026-06-16', title: 'Hicri Yılbaşı', hijri: '1 Muharrem 1448', category: 'Mübarek Gün', year: 2026 },
+    { dateKey: '2026-06-25', title: 'Aşure Günü', hijri: '10 Muharrem 1448', category: 'Mübarek Gün', year: 2026 },
+    { dateKey: '2026-08-24', title: 'Mevlid Kandili', hijri: '11 Rebiülevvel 1448', category: 'Kandil', year: 2026 },
+    { dateKey: '2026-12-10', title: 'Üç Ayların Başlangıcı ve Regaib Kandili', hijri: '1 Receb 1448', category: 'Üç Aylar & Kandil', year: 2026 },
+    // 2027 (1448-1449 Hicri)
+    { dateKey: '2027-01-04', title: 'Miraç Kandili', hijri: '26 Receb 1448', category: 'Kandil', year: 2027 },
+    { dateKey: '2027-01-22', title: 'Berat Kandili', hijri: '14 Şaban 1448', category: 'Kandil', year: 2027 },
+    { dateKey: '2027-02-08', title: 'Ramazan Başlangıcı', hijri: '1 Ramazan 1448', category: 'Ramazan', year: 2027 },
+    { dateKey: '2027-03-05', title: 'Kadir Gecesi', hijri: '26 Ramazan 1448', category: 'Mübarek Gece', year: 2027 },
+    { dateKey: '2027-03-08', title: 'Ramazan Bayramı Arefesi', hijri: '29 Ramazan 1448', category: 'Bayram', year: 2027 },
+    { dateKey: '2027-03-09', title: 'Ramazan Bayramı (1. Gün)', hijri: '1 Şevval 1448', category: 'Bayram', year: 2027, note: '9–11 Mart (3 Gün)' },
+    { dateKey: '2027-05-15', title: 'Kurban Bayramı Arefesi', hijri: '9 Zilhicce 1448', category: 'Bayram', year: 2027 },
+    { dateKey: '2027-05-16', title: 'Kurban Bayramı (1. Gün)', hijri: '10 Zilhicce 1448', category: 'Bayram', year: 2027, note: '16–19 Mayıs (4 Gün)' },
+    { dateKey: '2027-06-06', title: 'Hicri Yılbaşı', hijri: '1 Muharrem 1449', category: 'Mübarek Gün', year: 2027 },
+    { dateKey: '2027-06-15', title: 'Aşure Günü', hijri: '10 Muharrem 1449', category: 'Mübarek Gün', year: 2027 },
+    { dateKey: '2027-08-13', title: 'Mevlid Kandili', hijri: '11 Rebiülevvel 1449', category: 'Kandil', year: 2027 },
+    { dateKey: '2027-11-29', title: 'Üç Ayların Başlangıcı', hijri: '1 Receb 1449', category: 'Üç Aylar', year: 2027 },
+    { dateKey: '2027-12-02', title: 'Regaib Kandili', hijri: '4 Receb 1449', category: 'Kandil', year: 2027 },
+    { dateKey: '2027-12-24', title: 'Miraç Kandili (1449 Hicri)', hijri: '26 Receb 1449', category: 'Kandil', year: 2027 }
+];
+
+let religiousDaysFilter = 'upcoming';
+
+function renderReligiousDaysSection() {
+    const titleEl = document.getElementById('nextReligiousDayTitle');
+    const dateEl = document.getElementById('nextReligiousDayDate');
+    const catEl = document.getElementById('nextReligiousDayCategory');
+    const countdownEl = document.getElementById('nextReligiousDayCountdown');
+    const listEl = document.getElementById('religiousDaysList');
+    if (!listEl) return;
+
+    const now = new Date();
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const enriched = RELIGIOUS_DAYS_2026_2027.map((item) => {
+        const eventDate = parseDateKey(item.dateKey);
+        const diffDays = Math.round((eventDate - todayMidnight) / 86400000);
+        const formattedGregorian = eventDate.toLocaleDateString('tr-TR', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            weekday: 'long'
+        });
+        return { ...item, diffDays, formattedGregorian };
+    });
+
+    const nextUpcoming = enriched.find((item) => item.diffDays >= 0);
+    if (nextUpcoming && titleEl && dateEl && catEl && countdownEl) {
+        titleEl.textContent = nextUpcoming.title;
+        dateEl.textContent = `${nextUpcoming.formattedGregorian} • ${nextUpcoming.hijri}`;
+        catEl.textContent = nextUpcoming.category;
+        countdownEl.textContent = nextUpcoming.diffDays === 0
+            ? 'Bugün!'
+            : `${nextUpcoming.diffDays} gün kaldı`;
+    } else if (countdownEl) {
+        countdownEl.textContent = 'Takvim Güncel';
+    }
+
+    document.querySelectorAll('[data-rd-filter]').forEach((btn) => {
+        const key = btn.getAttribute('data-rd-filter');
+        btn.className = key === religiousDaysFilter
+            ? 'px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition cursor-pointer';
+    });
+
+    const filtered = enriched.filter((item) => {
+        if (religiousDaysFilter === 'upcoming') return item.diffDays >= 0;
+        if (religiousDaysFilter === '2027') return item.year === 2027;
+        if (religiousDaysFilter === '2026') return item.year === 2026;
+        return true;
+    });
+
+    listEl.innerHTML = filtered.map((item) => {
+        const isNext = nextUpcoming && item.dateKey === nextUpcoming.dateKey && item.title === nextUpcoming.title;
+        const isPast = item.diffDays < 0;
+
+        let badgeText = '';
+        let badgeClass = '';
+        if (item.diffDays === 0) {
+            badgeText = 'Bugün';
+            badgeClass = 'bg-emerald-600 text-white';
+        } else if (item.diffDays > 0) {
+            badgeText = `${item.diffDays} gün kaldı`;
+            badgeClass = isNext
+                ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35'
+                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25';
+        } else {
+            badgeText = 'Geçti';
+            badgeClass = 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+        }
+
+        const cardBorder = isNext
+            ? 'border-2 border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 shadow-sm'
+            : isPast
+            ? 'border border-slate-200/60 dark:border-slate-800/70 bg-slate-50/60 dark:bg-slate-950/40 opacity-75'
+            : 'border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80';
+
+        return `
+            <div class="p-3.5 sm:p-4 rounded-2xl ${cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
+                <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHtmlSafe(item.title)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
+                            ${escapeHtmlSafe(item.category)}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">
+                        ${escapeHtmlSafe(item.formattedGregorian)} <span class="text-slate-400">•</span> <span class="text-emerald-600 dark:text-emerald-400 font-medium">${escapeHtmlSafe(item.hijri)}</span>
+                        ${item.note ? `<span class="text-slate-400"> • </span><span class="text-amber-600 dark:text-amber-400 font-medium">${escapeHtmlSafe(item.note)}</span>` : ''}
+                    </p>
+                </div>
+
+                <span class="self-start sm:self-center shrink-0 px-3 py-1 rounded-full font-mono text-xs font-bold ${badgeClass}">
+                    ${badgeText}
+                </span>
+            </div>
+        `;
+    }).join('');
+}
+
 // Başlat
 document.addEventListener('DOMContentLoaded', () => {
     initVercelAnalytics();
@@ -5282,7 +6258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSyncMissedPrayersToKaza();
     renderAll();
     const initialTabParam = new URLSearchParams(window.location.search).get('tab');
-    if (initialTabParam && ['daily', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz'].includes(initialTabParam)) {
+    if (initialTabParam && ['daily', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz', 'mosques', 'fastingKaza', 'imsakiye', 'religiousDays'].includes(initialTabParam)) {
         switchMainTab(initialTabParam);
     }
     updateLiveClockAndCountdown();

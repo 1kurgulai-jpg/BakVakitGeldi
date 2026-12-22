@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=32">
+    <link rel="manifest" href="manifest.json?v=33">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,10 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=32">
+    <link rel="stylesheet" href="style.css?v=33">
+    <!-- Leaflet.js Harita Kütüphanesi (Yakındaki Camiler İçin) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -158,49 +161,70 @@
             </div>
         </div>
 
-        <!-- En Üstte Sabitlenen Ana Sekmeler Çubuğu: 4 Sütun x 2 Satır Ferah Kart Butonlar -->
+        <!-- En Üstte Sabitlenen Ana Sekmeler Çubuğu: 4 Sütun x 3 Satır Ferah Kart Butonlar -->
         <nav aria-label="Ana Modüller" class="max-w-3xl w-full mx-auto px-2 sm:px-6 pb-2.5 pt-1">
-            <div id="mainTabsBar" class="w-full bg-slate-200/80 dark:bg-slate-950/95 p-1 sm:p-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 grid grid-cols-4 gap-1 sm:gap-2.5 shadow-inner">
+            <div id="mainTabsBar" class="w-full bg-slate-200/80 dark:bg-slate-950/95 p-1 sm:p-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 grid grid-cols-4 gap-1 sm:gap-2 shadow-inner">
                 <button id="tabDailyBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15">
-                    <i data-lucide="list-checks" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15">
+                    <i data-lucide="list-checks" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
                     <span class="whitespace-normal break-normal">5 Vakit</span>
                 </button>
                 <button id="tabKazaBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <span id="totalKazaBadge" class="absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none">0</span>
-                    <i data-lucide="history" class="w-5 h-5 sm:w-6 sm:h-6 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <span id="totalKazaBadge" class="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none">0</span>
+                    <i data-lucide="history" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Kaza</span>
                 </button>
                 <button id="tabQiblaBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <i data-lucide="compass" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="compass" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Kıble</span>
                 </button>
                 <button id="tabSurahsBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <i data-lucide="book-open" class="w-5 h-5 sm:w-6 sm:h-6 text-teal-500 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="book-open" class="w-4 h-4 sm:w-5 sm:h-5 text-teal-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Sure & Dua</span>
                 </button>
                 <button id="tabSpecialDuasBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <i data-lucide="heart-handshake" class="w-5 h-5 sm:w-6 sm:h-6 text-rose-500 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="heart-handshake" class="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Özel Dualar</span>
                 </button>
                 <button id="tabZekatBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <i data-lucide="coins" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="coins" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Zekat</span>
                 </button>
                 <button id="tabZikirBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <i data-lucide="fingerprint" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="fingerprint" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Zikirmatik</span>
                 </button>
                 <button id="tabQuizBtn" type="button"
-                    class="relative flex flex-col items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[74px] min-w-0 w-full px-1 sm:px-2.5 py-2 rounded-xl text-sm sm:text-base font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
-                    <i data-lucide="sparkles" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 shrink-0"></i>
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="sparkles" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500 shrink-0"></i>
                     <span class="whitespace-normal break-normal">Dini Quiz</span>
+                </button>
+                <button id="tabMosquesBtn" type="button"
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="map-pinned" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Yakın Camiler</span>
+                </button>
+                <button id="tabFastingKazaBtn" type="button"
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <span id="kazaOrucuBadge" class="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none">0</span>
+                    <i data-lucide="moon-star" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Kaza Orucu</span>
+                </button>
+                <button id="tabImsakiyeBtn" type="button"
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 sm:w-5 sm:h-5 text-teal-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">İmsakiye</span>
+                </button>
+                <button id="tabReligiousDaysBtn" type="button"
+                    class="relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm">
+                    <i data-lucide="calendar-days" class="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 shrink-0"></i>
+                    <span class="whitespace-normal break-normal">Dini Günler</span>
                 </button>
             </div>
         </nav>
@@ -1122,6 +1146,316 @@
             </div>
         </section>
 
+        <!-- SEKME 9: Yakındaki Camiler (Canlı Harita + Overpass API) -->
+        <section id="mosquesSection" class="hidden space-y-4 w-full overflow-hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="map-pinned" class="w-5 h-5 text-emerald-500 shrink-0"></i>
+                                <span>Yakındaki Camiler (Canlı Harita)</span>
+                            </h3>
+                            <span id="mosquesCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                                Hazırlanıyor
+                            </span>
+                        </div>
+                        <p id="mosquesLocationStatus" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Konumunuz takip ediliyor; 3 km çevredeki camiler OpenStreetMap üzerinden taranıyor.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+                        <button id="refreshMosquesBtn" type="button"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                            <i data-lucide="refresh-cw" id="mosquesRefreshIcon" class="w-3.5 h-3.5"></i>
+                            <span>Yenile</span>
+                        </button>
+                        <button id="fallbackCityMosquesBtn" type="button" title="GPS izni yoksa seçili il merkezini kullan"
+                            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="locate" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>İl Merkezini Göster</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canlı Leaflet Haritası -->
+                <div class="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-inner bg-slate-100 dark:bg-slate-950">
+                    <div id="mosqueMap" class="w-full h-72 sm:h-96 z-10"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-1">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                        Cami İğneleri (3 km yarıçap) • 300 m yer değişiminde otomatik güncellenir
+                    </span>
+                    <span id="mosquesLastUpdated" class="font-mono">--</span>
+                </div>
+
+                <!-- Mesafeye Göre Sıralı Cami Kartları Listesi -->
+                <div id="mosqueListContainer" class="space-y-2.5">
+                    <!-- JS tarafından mesafeye göre sıralı doldurulacak -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKME 10: Kaza Orucu Takibi -->
+        <section id="fastingKazaSection" class="hidden space-y-4 w-full overflow-hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                                <i data-lucide="moon-star" class="w-5 h-5 text-amber-500 shrink-0"></i>
+                                <span>Kaza Orucu Takip Çetelesi</span>
+                            </h3>
+                            <span id="kazaOrucuStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                                Borç Yok ✓
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Tutamadığınız Ramazan oruçlarını ekleyebilir, kaza oruçlarınızı tuttukça <strong class="text-emerald-600 dark:text-emerald-400">"Oruç Tutuldu (-1)"</strong> butonuyla borcunuzdan düşebilirsiniz. Kayıtlarınız tarayıcıda kalıcı olarak saklanır.
+                        </p>
+                    </div>
+                    <button id="kazaOrucuResetBtn" type="button"
+                        class="self-start sm:self-auto shrink-0 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Sıfırla</span>
+                    </button>
+                </div>
+
+                <!-- Ana Kaza Orucu Sayacı Satırı (Kaza Namazı Tasarımıyla Birebir Uyumlu) -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Kalan Kaza Orucu Gün Sayısı</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Kaza orucuna niyet edip tuttuğunuz her gün için -1 düşebilirsiniz.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-2.5">
+                        <button id="kazaOrucuDecBtn" type="button"
+                            class="px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95 bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 cursor-pointer">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                            <span>Oruç Tutuldu (-1)</span>
+                        </button>
+
+                        <span id="kazaOrucuRemainingDisplay" class="min-w-[58px] text-center font-mono font-extrabold text-2xl sm:text-3xl text-emerald-600 dark:text-emerald-400">
+                            0
+                        </span>
+
+                        <button id="kazaOrucuIncBtn" type="button"
+                            class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-500/15 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-500/20 dark:hover:text-rose-400 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-xs sm:text-sm transition flex items-center justify-center active:scale-95 cursor-pointer">
+                            +1 Gün Ekle
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hızlı Ekleme Butonları ve Özet Kartları -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Hızlı Borç Ekle:</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" data-fasting-add="5"
+                            class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-bold transition cursor-pointer">
+                            +5 Gün
+                        </button>
+                        <button type="button" data-fasting-add="10"
+                            class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-bold transition cursor-pointer">
+                            +10 Gün
+                        </button>
+                        <button type="button" data-fasting-add="30"
+                            class="px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-bold transition cursor-pointer">
+                            +30 Gün (1 Ramazan)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 text-center">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Kalan Borç</p>
+                        <p id="kazaOrucuStatRemaining" class="font-mono text-lg sm:text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">0 Gün</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 text-center">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Tutulan Kaza</p>
+                        <p id="kazaOrucuStatCompleted" class="font-mono text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0 Gün</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 text-center">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Toplam Takip</p>
+                        <p id="kazaOrucuStatTotal" class="font-mono text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">0 Gün</p>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <label for="kazaOrucuNote" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                        Kaza Orucu Notu (İsteğe Bağlı)
+                    </label>
+                    <input id="kazaOrucuNote" type="text" placeholder="Örn: Pazartesi-Perşembe günleri kaza orucuna devam ediliyor..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKME 11: Ramazan İmsakiyesi (30 Günlük Tablo + İftar/Sahur Geri Sayımı) -->
+        <section id="imsakiyeSection" class="hidden space-y-4 w-full overflow-hidden">
+            <!-- Üst Canlı İftar / Sahur Geri Sayım Kartı -->
+            <div class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-2xl p-4 sm:p-6 shadow-md border border-emerald-500/30 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/15">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                                <i data-lucide="calendar-clock" class="w-5 h-5 text-emerald-300 shrink-0"></i>
+                                <span>Ramazan İmsakiyesi</span>
+                            </h3>
+                            <span id="imsakiyeCityBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-emerald-100 border border-white/20">
+                                İstanbul
+                            </span>
+                        </div>
+                        <p id="imsakiyeRamadanStatusPill" class="text-xs text-emerald-200 mt-1">
+                            1448 Hicri • 8 Şubat – 9 Mart 2027
+                        </p>
+                    </div>
+
+                    <button id="refreshImsakiyeBtn" type="button"
+                        class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Tabloyu Yenile</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <div class="space-y-1">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-200/80">
+                            Seçili İl İçin Canlı Vakit Takibi
+                        </p>
+                        <div class="flex flex-wrap items-baseline gap-2">
+                            <span id="imsakiyeNextTargetLabel" class="text-xl sm:text-2xl font-extrabold text-white">
+                                İftara Kalan Süre
+                            </span>
+                            <span id="imsakiyeNextTargetTime" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white/15 text-emerald-100">
+                                --:--
+                            </span>
+                        </div>
+                        <p id="imsakiyeSubHint" class="text-xs text-emerald-100/80">
+                            Diyanet hesaplama metoduna göre güncel vakitler.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-950/35 rounded-2xl p-4 border border-white/15 flex flex-col sm:items-end justify-center">
+                        <span class="text-[11px] font-semibold text-emerald-200/90 flex items-center gap-1.5">
+                            <i data-lucide="timer" class="w-3.5 h-3.5 text-amber-300"></i>
+                            Geri Sayım
+                        </span>
+                        <div id="imsakiyeCountdownDisplay" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
+                            -- sa -- dk -- sn
+                        </div>
+                        <div class="w-full bg-white/15 h-1.5 rounded-full overflow-hidden mt-2">
+                            <div id="imsakiyeCountdownProgress" class="bg-gradient-to-r from-amber-300 to-emerald-400 h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 30 Günlük Ramazan İmsakiyesi Tablosu -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3 overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                        30 Günlük Ramazan İmsakiyesi (1448 Hicri / 2027)
+                    </h4>
+                    <span id="imsakiyeTableSourceBadge" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        Diyanet Yöntemi (Aladhan Method 13)
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="bg-slate-100 dark:bg-slate-950 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                                <th class="py-2.5 px-2.5">Ramazan</th>
+                                <th class="py-2.5 px-2.5">Tarih</th>
+                                <th class="py-2.5 px-2 font-mono text-emerald-700 dark:text-emerald-400">İmsak</th>
+                                <th class="py-2.5 px-2 font-mono">Güneş</th>
+                                <th class="py-2.5 px-2 font-mono">Öğle</th>
+                                <th class="py-2.5 px-2 font-mono">İkindi</th>
+                                <th class="py-2.5 px-2 font-mono text-amber-600 dark:text-amber-400">Akşam (İftar)</th>
+                                <th class="py-2.5 px-2 font-mono">Yatsı</th>
+                            </tr>
+                        </thead>
+                        <tbody id="imsakiyeTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">
+                            <tr>
+                                <td colspan="8" class="py-8 text-center text-slate-500 dark:text-slate-400">
+                                    İmsakiye tablosu yükleniyor...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKME 12: Dini Günler ve Geceler Takvimi (2026–2027 Diyanet) -->
+        <section id="religiousDaysSection" class="hidden space-y-4 w-full overflow-hidden">
+            <!-- Sıradaki En Yakın Dini Güne Geri Sayım Kartı -->
+            <div id="nextReligiousDayCard" class="bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 text-white rounded-2xl p-4 sm:p-6 shadow-md border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-400/30">
+                            Sıradaki En Yakın Dini Gün
+                        </span>
+                        <span id="nextReligiousDayCategory" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-emerald-100">
+                            Kandil
+                        </span>
+                    </div>
+                    <h3 id="nextReligiousDayTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                        Miraç Kandili
+                    </h3>
+                    <p id="nextReligiousDayDate" class="text-xs sm:text-sm text-emerald-100/90">
+                        4 Ocak 2027, Pazartesi • 26 Receb 1448
+                    </p>
+                </div>
+
+                <div class="bg-slate-950/40 rounded-2xl px-5 py-3.5 border border-white/15 text-center sm:text-right shrink-0">
+                    <p class="text-[11px] uppercase tracking-wider text-emerald-200/80 font-semibold">Kalan Süre</p>
+                    <p id="nextReligiousDayCountdown" class="font-mono text-2xl sm:text-3xl font-extrabold text-amber-300 mt-0.5">
+                        -- gün kaldı
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2026–2027 Diyanet Dini Günler ve Geceler Listesi -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="calendar-days" class="w-5 h-5 text-rose-500 shrink-0"></i>
+                            <span>2026–2027 Dini Günler ve Geceler Takvimi</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            T.C. Diyanet İşleri Başkanlığı resmi takvimine göre Üç Aylar, Kandiller, Ramazan ve Kurban Bayramları.
+                        </p>
+                    </div>
+
+                    <div id="religiousDaysFilterGroup" class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold gap-1 self-start sm:self-auto">
+                        <button type="button" data-rd-filter="upcoming" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition cursor-pointer">
+                            Yaklaşan
+                        </button>
+                        <button type="button" data-rd-filter="2027" class="px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition cursor-pointer">
+                            2027
+                        </button>
+                        <button type="button" data-rd-filter="2026" class="px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition cursor-pointer">
+                            2026
+                        </button>
+                        <button type="button" data-rd-filter="all" class="px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition cursor-pointer">
+                            Tümü
+                        </button>
+                    </div>
+                </div>
+
+                <div id="religiousDaysList" class="space-y-2.5">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+        </section>
+
         <!-- Ezan Bildirimleri, Zarif Sesli Uyarı & Otomatik Bulut Yedekleme Durum Kartı -->
         <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full overflow-hidden">
             <!-- Ezan Vakti Bildirim & Zarif Ses Efekti Kartı -->
@@ -1333,7 +1667,7 @@
     </div>
 
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=32"></script>
+    <script src="app.js?v=33"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';

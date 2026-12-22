@@ -226,3 +226,33 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation: zikirRipplePulse 0.4s ease-out;
 }
 
+/* Leaflet Harita ve Özel İğne Stilleri (Yakındaki Camiler) */
+.leaflet-container {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    z-index: 10;
+}
+
+.user-location-pulse {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #2563eb;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28);
+}
+
+.mosque-map-pin {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: #059669;
+    color: #ffffff;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 4px 10px rgba(6, 78, 59, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+}
+
