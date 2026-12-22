@@ -6663,33 +6663,60 @@ async function renderImsakiyeSection(forceRefresh = false) {
         const isArefe = r.dateKey === RAMADAN_CONFIG.arefeDateKey;
         const isBayram = r.dayIndex === 30;
         const dObj = parseDateKey(r.dateKey);
-        const dateLabel = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', weekday: 'short' });
+        const dateLabel = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 
-        let ramazanLabel = `${r.dayIndex}. Ramazan`;
-        if (isBayram) ramazanLabel = '1 Şevval (Bayram)';
-        else if (isKadir) ramazanLabel = `${r.dayIndex}. Ramazan • Kadir`;
-        else if (isArefe) ramazanLabel = `${r.dayIndex}. Ramazan • Arefe`;
+        let ramazanLabel = `${r.dayIndex}. Gün`;
+        if (isBayram) ramazanLabel = '1 Şevval • Ramazan Bayramı';
+        else if (isKadir) ramazanLabel = `${r.dayIndex}. Gün • Kadir Gecesi`;
+        else if (isArefe) ramazanLabel = `${r.dayIndex}. Gün • Arefe`;
 
-        const rowClass = isToday
-            ? 'bg-emerald-500/15 dark:bg-emerald-500/20 ring-2 ring-inset ring-emerald-500 font-bold text-slate-900 dark:text-white'
+        const cardClass = isToday
+            ? 'w-full rounded-xl p-2 sm:p-3 bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-500 shadow-sm'
             : isKadir
-            ? 'bg-amber-500/10 dark:bg-amber-500/10'
-            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-200';
+            ? 'w-full rounded-xl p-2 sm:p-3 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-400/50 dark:border-amber-500/30'
+            : 'w-full rounded-xl p-2 sm:p-3 bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800';
+
+        const cols = [
+            { label: 'İmsak', val: r.imsak, valClass: 'text-emerald-700 dark:text-emerald-400' },
+            { label: 'Güneş', val: r.gunes, valClass: 'text-slate-700 dark:text-slate-200' },
+            { label: 'Öğle', val: r.ogle, valClass: 'text-slate-700 dark:text-slate-200' },
+            { label: 'İkindi', val: r.ikindi, valClass: 'text-slate-700 dark:text-slate-200' },
+            { label: 'Akşam', val: r.aksam, valClass: 'text-amber-600 dark:text-amber-400' },
+            { label: 'Yatsı', val: r.yatsi, valClass: 'text-slate-700 dark:text-slate-200' }
+        ];
 
         return `
-            <tr class="${rowClass} transition-colors">
-                <td class="py-2.5 px-2.5 whitespace-nowrap font-semibold">
-                    <span>${ramazanLabel}</span>
-                    ${isToday ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">Bugün</span>' : ''}
-                </td>
-                <td class="py-2.5 px-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">${dateLabel}</td>
-                <td class="py-2.5 px-2 font-mono font-bold text-emerald-700 dark:text-emerald-400">${r.imsak}</td>
-                <td class="py-2.5 px-2 font-mono">${r.gunes}</td>
-                <td class="py-2.5 px-2 font-mono">${r.ogle}</td>
-                <td class="py-2.5 px-2 font-mono">${r.ikindi}</td>
-                <td class="py-2.5 px-2 font-mono font-bold text-amber-600 dark:text-amber-400">${r.aksam}</td>
-                <td class="py-2.5 px-2 font-mono">${r.yatsi}</td>
-            </tr>
+            <div class="${cardClass} transition-colors">
+                <!-- Üst Satır: Ramazan Günü ve Tarih -->
+                <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-200/70 dark:border-slate-800/80">
+                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span class="text-xs sm:text-sm font-bold ${isToday ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-900 dark:text-white'}">
+                            ${ramazanLabel}
+                        </span>
+                        <span class="text-slate-400 dark:text-slate-600 text-xs">•</span>
+                        <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                            ${dateLabel}
+                        </span>
+                    </div>
+                    ${
+                        isToday
+                            ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Bugün</span>'
+                            : isKadir
+                            ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-bold">Kadir Gecesi</span>'
+                            : ''
+                    }
+                </div>
+
+                <!-- Alt Satır: 6 Sütunlu Kompakt Vakitler -->
+                <div class="imsakiye-times-grid text-center">
+                    ${cols.map((c) => `
+                        <div class="min-w-0 rounded-lg py-1 px-0.5 bg-white/80 dark:bg-slate-900/70 border border-slate-200/50 dark:border-slate-800/70">
+                            <div class="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight truncate">${c.label}</div>
+                            <div class="imsakiye-time-val font-mono text-[11px] sm:text-sm font-bold ${c.valClass} leading-tight mt-0.5">${c.val}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
         `;
     }).join('');
 }

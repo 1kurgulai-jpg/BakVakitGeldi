@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=38">
+    <link rel="manifest" href="manifest.json?v=39">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=38">
+    <link rel="stylesheet" href="style.css?v=39">
     <!-- Leaflet.js Harita Kütüphanesi (Yakındaki Camiler İçin) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
@@ -1355,8 +1355,8 @@
                 </div>
             </div>
 
-            <!-- 30 Günlük Ramazan İmsakiyesi Tablosu -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3 overflow-hidden">
+            <!-- 30 Günlük Ramazan İmsakiyesi (Mobil Uyumlu 2 Satırlı Kompakt Gün Kartları) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-2.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3 w-full">
                 <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                     <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                         30 Günlük Ramazan İmsakiyesi (1448 Hicri / 2027)
@@ -1366,28 +1366,10 @@
                     </span>
                 </div>
 
-                <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
-                    <table class="w-full text-left border-collapse min-w-[600px]">
-                        <thead>
-                            <tr class="bg-slate-100 dark:bg-slate-950 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
-                                <th class="py-2.5 px-2.5">Ramazan</th>
-                                <th class="py-2.5 px-2.5">Tarih</th>
-                                <th class="py-2.5 px-2 font-mono text-emerald-700 dark:text-emerald-400">İmsak</th>
-                                <th class="py-2.5 px-2 font-mono">Güneş</th>
-                                <th class="py-2.5 px-2 font-mono">Öğle</th>
-                                <th class="py-2.5 px-2 font-mono">İkindi</th>
-                                <th class="py-2.5 px-2 font-mono text-amber-600 dark:text-amber-400">Akşam (İftar)</th>
-                                <th class="py-2.5 px-2 font-mono">Yatsı</th>
-                            </tr>
-                        </thead>
-                        <tbody id="imsakiyeTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">
-                            <tr>
-                                <td colspan="8" class="py-8 text-center text-slate-500 dark:text-slate-400">
-                                    İmsakiye tablosu yükleniyor...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div id="imsakiyeTableBody" class="w-full space-y-2">
+                    <div class="py-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                        İmsakiye yükleniyor...
+                    </div>
                 </div>
             </div>
         </section>
@@ -1667,7 +1649,7 @@
     </div>
 
     <!-- Uygulama Scripti -->
-    <script src="app.js?v=38"></script>
+    <script src="app.js?v=39"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';

@@ -256,3 +256,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     line-height: 1;
 }
 
+/* Ramazan İmsakiyesi: Yatay Kaydırmasız 6 Sütunlu Kompakt Vakit Izgarası */
+.imsakiye-times-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.25rem;
+}
+
+.imsakiye-time-val {
+    font-variant-numeric: tabular-nums;
+}
+
