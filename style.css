@@ -35,7 +35,8 @@ body {
     overflow-x: hidden;
     overflow-x: clip;
     overscroll-behavior-x: none;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -67,6 +68,8 @@ body {
     margin-right: auto;
     padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
     padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
 }
 
 @media (min-width: 640px) {
@@ -100,8 +103,12 @@ footer {
 input,
 select,
 textarea,
-button {
+button,
+a,
+[role="button"] {
     max-width: 100%;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 /* iOS Safari'de input tıklamasında otomatik yakınlaştırmayı (auto-zoom) önle */
@@ -150,7 +157,7 @@ button {
 /* Kıble Pusulası Hizalanma Parlaması */
 .qibla-aligned-ring {
     border-color: #10b981 !important;
-    box-shadow: 0 0 35px rgba(16, 185, 129, 0.35), inset 0 0 20px rgba(16, 185, 129, 0.15) !important;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.25) !important;
 }
 
 /* Tarih seçici ikon uyumu */
@@ -197,13 +204,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 @keyframes zikirRipplePulse {
     0% {
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
-    }
-    70% {
-        box-shadow: 0 0 0 22px rgba(16, 185, 129, 0);
+        opacity: 0.9;
+        transform: scale(0.98);
     }
     100% {
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        opacity: 1;
+        transform: scale(1);
     }
 }
 
@@ -292,6 +298,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
     scrollbar-width: none;
     border-radius: 0.85rem;
 }
@@ -334,5 +343,36 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     padding: 0 0.3rem !important;
     font-size: 0.625rem !important;
     order: 3;
+}
+
+/* Mobil & Android WebView Akışkanlık: GPU Dostu 150ms Sekme Geçişi & Content Visibility */
+@keyframes tabSectionFadeIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.tab-panel-enter {
+    animation: tabSectionFadeIn 150ms ease-out both;
+    will-change: transform, opacity;
+}
+
+main > section.hidden {
+    display: none !important;
+    content-visibility: hidden;
+}
+
+#surahListContainer > div,
+#imsakiyeTableBody > div,
+#mosqueListContainer > div,
+#religiousDaysList > div,
+#prayerList > div {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 96px;
 }
 

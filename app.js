@@ -1148,7 +1148,7 @@ function showToast(title, message, color = 'emerald') {
         ? 'border-amber-500/40 bg-white/95 dark:bg-slate-900/95'
         : 'border-emerald-500/40 bg-white/95 dark:bg-slate-900/95';
 
-    toast.className = `toast-enter pointer-events-auto p-4 rounded-2xl border shadow-xl backdrop-blur-md flex items-start gap-3 ${borderClass}`;
+    toast.className = `toast-enter pointer-events-auto p-4 rounded-2xl border shadow-md flex items-start gap-3 ${borderClass}`;
     toast.innerHTML = `
         <div class="w-8 h-8 rounded-xl ${
             color === 'amber' ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500'
@@ -5133,17 +5133,20 @@ function switchMainTab(tabName, options = {}) {
         }
     };
 
-    const baseActiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
-    const baseInactiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
+    const baseActiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-sm';
+    const baseInactiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-white/95 hover:bg-white dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];
         if (!item.btn || !item.section) return;
         if (key === tabName) {
-            item.section.classList.remove('hidden');
+            item.section.classList.remove('hidden', 'tab-panel-enter');
+            void item.section.offsetWidth;
+            item.section.classList.add('tab-panel-enter');
             item.btn.className = baseActiveClass;
             item.btn.setAttribute('data-tab-active', '1');
         } else {
+            item.section.classList.remove('tab-panel-enter');
             item.section.classList.add('hidden');
             item.btn.className = baseInactiveClass;
             item.btn.removeAttribute('data-tab-active');
@@ -5153,6 +5156,10 @@ function switchMainTab(tabName, options = {}) {
     if (collapseMenu) {
         navMenuState.lockedCompactByTab = true;
         setNavMenuCompact(true);
+    }
+
+    if (tabName !== 'mosques') {
+        stopMosquesWatchPosition();
     }
 
     if (tabName === 'qibla') {
@@ -5642,6 +5649,14 @@ function setupEventListeners() {
         if (navMenuState.isCompact) {
             setNavMenuCompact(false, { showToggle: true });
         } else {
+            navMenuState.lockedCompactByTab = true;
+            setNavMenuCompact(true);
+        }
+    });
+
+    // 12'li ızgara açıkken herhangi bir sekmeye basıldığında anında tek satıra daralt
+    document.getElementById('mainTabsBar')?.addEventListener('click', (e) => {
+        if (e.target.closest('.nav-tab-btn') && !navMenuState.isCompact) {
             navMenuState.lockedCompactByTab = true;
             setNavMenuCompact(true);
         }
@@ -6652,6 +6667,15 @@ function refreshMosquesNow(force = true) {
         );
     } else {
         useSelectedCityForMosques();
+    }
+}
+
+function stopMosquesWatchPosition() {
+    if (mosquesState.watchId !== null && navigator.geolocation) {
+        try {
+            navigator.geolocation.clearWatch(mosquesState.watchId);
+        } catch (e) {}
+        mosquesState.watchId = null;
     }
 }
 
