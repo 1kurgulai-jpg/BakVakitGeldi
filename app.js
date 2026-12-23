@@ -2402,8 +2402,8 @@ function renderKazaSection() {
     if (totalBadgeEl) {
         totalBadgeEl.textContent = totalKaza;
         totalBadgeEl.className = totalKaza > 0
-            ? 'absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
-            : 'absolute top-1.5 right-1.5 min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
+            ? 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
+            : 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
     }
     const statTotalKazaEl = document.getElementById('statTotalKaza');
     if (statTotalKazaEl) statTotalKazaEl.textContent = `${totalKaza} Vakit`;
@@ -5023,7 +5023,65 @@ function resetSpecialDuaCount() {
 // 11. SEKME GEÇİŞLERİ VE TÜM ARAYÜZ BAĞLANTILARI
 // ============================================================================
 
-function switchMainTab(tabName) {
+const navMenuState = {
+    isCompact: false,
+    lockedCompactByTab: false,
+    activeTab: 'daily'
+};
+
+function scrollActiveTabIntoCompactStrip() {
+    const bar = document.getElementById('mainTabsBar');
+    if (!bar || !navMenuState.isCompact) return;
+    const activeBtn = bar.querySelector('[data-tab-active="1"]');
+    if (!activeBtn) return;
+    const targetLeft = activeBtn.offsetLeft - (bar.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+    bar.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+}
+
+function setNavMenuCompact(compact, options = {}) {
+    const { showToggle = true } = options;
+    const bar = document.getElementById('mainTabsBar');
+    const toggleBtn = document.getElementById('toggleAllModulesBtn');
+    const toggleText = document.getElementById('toggleAllModulesText');
+    const container = document.getElementById('navStripContainer');
+    if (!bar) return;
+
+    navMenuState.isCompact = Boolean(compact);
+    bar.classList.toggle('is-compact', navMenuState.isCompact);
+    bar.classList.toggle('is-expanded', !navMenuState.isCompact);
+
+    if (container && toggleBtn) {
+        const rowWrap = toggleBtn.parentElement;
+        if (navMenuState.isCompact) {
+            rowWrap.className = 'flex items-center gap-1.5 min-w-0';
+            toggleBtn.classList.remove('hidden');
+            toggleBtn.classList.add('inline-flex');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            if (toggleText) toggleText.textContent = 'Tüm Bölümler ▾';
+        } else {
+            rowWrap.className = 'flex flex-col gap-1 min-w-0';
+            if (showToggle && (navMenuState.lockedCompactByTab || window.scrollY > 40)) {
+                toggleBtn.classList.remove('hidden');
+                toggleBtn.classList.add('inline-flex', 'self-end');
+                toggleBtn.setAttribute('aria-expanded', 'true');
+                if (toggleText) toggleText.textContent = 'Daralt ▴';
+            } else {
+                toggleBtn.classList.add('hidden');
+                toggleBtn.classList.remove('inline-flex', 'self-end');
+                toggleBtn.setAttribute('aria-expanded', 'true');
+            }
+        }
+    }
+
+    if (navMenuState.isCompact) {
+        window.requestAnimationFrame(scrollActiveTabIntoCompactStrip);
+    }
+}
+
+function switchMainTab(tabName, options = {}) {
+    const { collapseMenu = true } = options;
+    navMenuState.activeTab = tabName;
+
     const tabs = {
         daily: {
             btn: document.getElementById('tabDailyBtn'),
@@ -5075,8 +5133,8 @@ function switchMainTab(tabName) {
         }
     };
 
-    const baseActiveClass = 'relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
-    const baseInactiveClass = 'relative flex flex-col items-center justify-center gap-1 min-h-[60px] sm:min-h-[68px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
+    const baseActiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-md shadow-emerald-500/15';
+    const baseInactiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-all cursor-pointer bg-white/85 hover:bg-white dark:bg-slate-900/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];
@@ -5084,11 +5142,18 @@ function switchMainTab(tabName) {
         if (key === tabName) {
             item.section.classList.remove('hidden');
             item.btn.className = baseActiveClass;
+            item.btn.setAttribute('data-tab-active', '1');
         } else {
             item.section.classList.add('hidden');
             item.btn.className = baseInactiveClass;
+            item.btn.removeAttribute('data-tab-active');
         }
     });
+
+    if (collapseMenu) {
+        navMenuState.lockedCompactByTab = true;
+        setNavMenuCompact(true);
+    }
 
     if (tabName === 'qibla') {
         renderQiblaCompassUI();
@@ -5572,7 +5637,24 @@ function setupEventListeners() {
         }, 1500);
     });
 
-    // Ana Sekme Geçişleri (12 Modül)
+    // Ana Sekme Geçişleri (12 Modül) + Akıllı Daralma / Tüm Bölümler
+    document.getElementById('toggleAllModulesBtn')?.addEventListener('click', () => {
+        if (navMenuState.isCompact) {
+            setNavMenuCompact(false, { showToggle: true });
+        } else {
+            navMenuState.lockedCompactByTab = true;
+            setNavMenuCompact(true);
+        }
+    });
+
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 56 && !navMenuState.isCompact) {
+            setNavMenuCompact(true);
+        } else if (window.scrollY <= 4 && navMenuState.isCompact && !navMenuState.lockedCompactByTab) {
+            setNavMenuCompact(false, { showToggle: false });
+        }
+    }, { passive: true });
+
     document.getElementById('tabDailyBtn')?.addEventListener('click', () => switchMainTab('daily'));
     document.getElementById('tabKazaBtn')?.addEventListener('click', () => switchMainTab('kaza'));
     document.getElementById('tabQiblaBtn')?.addEventListener('click', () => switchMainTab('qibla'));
@@ -6631,8 +6713,8 @@ function renderFastingKazaSection() {
     if (tabBadgeEl) {
         tabBadgeEl.textContent = data.remaining;
         tabBadgeEl.className = data.remaining > 0
-            ? 'absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
-            : 'absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
+            ? 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
+            : 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
     }
 }
 
@@ -7079,7 +7161,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAll();
     const initialTabParam = new URLSearchParams(window.location.search).get('tab');
     if (initialTabParam && ['daily', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz', 'mosques', 'fastingKaza', 'imsakiye', 'religiousDays'].includes(initialTabParam)) {
-        switchMainTab(initialTabParam);
+        switchMainTab(initialTabParam, { collapseMenu: true });
+    } else {
+        document.getElementById('tabDailyBtn')?.setAttribute('data-tab-active', '1');
+        setNavMenuCompact(false, { showToggle: false });
     }
     updateLiveClockAndCountdown();
     setInterval(updateLiveClockAndCountdown, 1000);
