@@ -5597,6 +5597,16 @@ function setupEventListeners() {
         useSelectedCityForMosques();
     });
     document.getElementById('mosqueListContainer')?.addEventListener('click', (e) => {
+        const gmapsBtn = e.target.closest('[data-mosque-gmaps-fallback]');
+        if (gmapsBtn) {
+            openGoogleMapsNearbyMosques();
+            return;
+        }
+        const retryBtn = e.target.closest('[data-mosque-retry-btn]');
+        if (retryBtn) {
+            refreshMosquesNow(true);
+            return;
+        }
         const dirBtn = e.target.closest('[data-mosque-dir-idx]');
         if (dirBtn) {
             const idx = Number(dirBtn.getAttribute('data-mosque-dir-idx'));
@@ -5887,7 +5897,8 @@ function setupEventListeners() {
 
 const MOSQUE_SEARCH_RADIUS_M = 3000;
 const MOSQUE_AUTO_REFRESH_DISTANCE_M = 300;
-const MOSQUE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 dakika localStorage önbellek
+const MOSQUE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 saat koordinat bazlı localStorage önbellek
+const OVERPASS_TIMEOUT_MS = 12000; // 12 saniye Overpass zaman aşımı
 const OVERPASS_ENDPOINTS = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
@@ -5943,6 +5954,23 @@ function openMosqueDirections(lat, lng, mosqueName) {
     }
     const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
     window.open(mapsUrl, '_blank', 'noopener,noreferrer');
+}
+
+function openGoogleMapsNearbyMosques(lat, lng) {
+    const cityObj = getCityById(state.selectedCity);
+    const targetLat = typeof lat === 'number'
+        ? lat
+        : (mosquesState.currentCoords ? mosquesState.currentCoords.lat : cityObj.lat);
+    const targetLng = typeof lng === 'number'
+        ? lng
+        : (mosquesState.currentCoords ? mosquesState.currentCoords.lng : cityObj.lng);
+
+    if (window.AndroidNotification && typeof window.AndroidNotification.openDirections === 'function') {
+        window.AndroidNotification.openDirections(Number(targetLat), Number(targetLng), 'Yakındaki Camiler');
+        return;
+    }
+    const searchUrl = `https://www.google.com/maps/search/cami/@${targetLat},${targetLng},15z`;
+    window.open(searchUrl, '_blank', 'noopener,noreferrer');
 }
 
 function ensureMosquesMapInitialized(lat, lng) {
@@ -6054,16 +6082,47 @@ function renderMosquesMapAndList() {
     }
 
     if (mosquesState.mosques.length === 0) {
-        listEl.innerHTML = `
-            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
-                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                    ${mosquesState.isFetching ? 'Çevredeki camiler taranıyor...' : '3 km çevrede kayıtlı cami bulunamadı.'}
-                </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                    Konumunuzun güncel olduğundan emin olun veya "Yenile" butonuna dokunun.
-                </p>
-            </div>
-        `;
+        if (mosquesState.isFetching) {
+            listEl.innerHTML = `
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Çevredeki camiler taranıyor...
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Harita verileri alınıyor, lütfen kısa süre bekleyin.
+                    </p>
+                </div>
+            `;
+        } else {
+            listEl.innerHTML = `
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center space-y-3">
+                    <div class="w-11 h-11 rounded-2xl mx-auto bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl">
+                        🕌
+                    </div>
+                    <div class="space-y-1">
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                            Yakındaki Camileri Haritada Görüntüleyin
+                        </p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Harita sunucuları yoğun olduğunda veya bölgenizde kayıt bulunamadığında Google Haritalar üzerinden çevrenizdeki camilere doğrudan ulaşabilirsiniz.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button type="button" data-mosque-gmaps-fallback="1"
+                            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition inline-flex items-center gap-2 shadow-sm cursor-pointer">
+                            <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+                            <span>Google Haritalar'da Yakın Camileri Gör</span>
+                        </button>
+                        <button type="button" data-mosque-retry-btn="1"
+                            class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Tekrar Dene</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            if (window.lucide) window.lucide.createIcons();
+        }
         return;
     }
 
@@ -6105,32 +6164,79 @@ function focusMosqueOnMap(idx) {
     }
 }
 
-function loadCachedMosquesForCoords(lat, lng) {
+function getMosqueCacheCoordKey(lat, lng) {
+    return `${Number(lat).toFixed(3)}_${Number(lng).toFixed(3)}`;
+}
+
+function readAllMosqueCacheEntries() {
     try {
         const raw = localStorage.getItem(STORAGE_KEYS.MOSQUES_CACHE);
-        if (!raw) return null;
+        if (!raw) return {};
         const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.mosques) || typeof parsed.lat !== 'number' || typeof parsed.lng !== 'number') {
-            return null;
+        if (!parsed || typeof parsed !== 'object') return {};
+
+        // Eski tekil önbellek formatı varsa koordinat haritasına dönüştür
+        if (Array.isArray(parsed.mosques) && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+            return { [getMosqueCacheCoordKey(parsed.lat, parsed.lng)]: parsed };
         }
-        const ageMs = Date.now() - (parsed.timestamp || 0);
-        if (ageMs > MOSQUE_CACHE_TTL_MS) return null;
-        const dist = haversineDistanceMeters(parsed.lat, parsed.lng, lat, lng);
-        if (dist >= MOSQUE_AUTO_REFRESH_DISTANCE_M) return null;
-        return parsed;
+        return parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : {};
     } catch (e) {
-        return null;
+        return {};
     }
 }
 
-function saveCachedMosquesForCoords(lat, lng, mosques) {
+function loadCachedMosquesForCoords(lat, lng, allowStaleFallback = false) {
+    const entries = readAllMosqueCacheEntries();
+    const exactKey = getMosqueCacheCoordKey(lat, lng);
+    const now = Date.now();
+
+    const candidates = Object.values(entries).filter((item) =>
+        item && Array.isArray(item.mosques) && item.mosques.length > 0 && typeof item.lat === 'number' && typeof item.lng === 'number'
+    );
+
+    if (!allowStaleFallback) {
+        const exact = entries[exactKey];
+        if (exact && Array.isArray(exact.mosques) && exact.mosques.length > 0 && (now - (exact.timestamp || 0)) <= MOSQUE_CACHE_TTL_MS) {
+            return exact;
+        }
+        const nearbyFresh = candidates
+            .filter((c) => (now - (c.timestamp || 0)) <= MOSQUE_CACHE_TTL_MS && haversineDistanceMeters(c.lat, c.lng, lat, lng) < MOSQUE_AUTO_REFRESH_DISTANCE_M)
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        return nearbyFresh[0] || null;
+    }
+
+    // Hata durumunda eski veya yakındaki en uygun kayıtlı önbelleği getir
+    if (candidates.length === 0) return null;
+    const withinRegion = candidates
+        .map((c) => ({ entry: c, dist: haversineDistanceMeters(c.lat, c.lng, lat, lng) }))
+        .filter((x) => x.dist <= 15000)
+        .sort((a, b) => a.dist - b.dist || (b.entry.timestamp || 0) - (a.entry.timestamp || 0));
+
+    if (withinRegion.length > 0) return withinRegion[0].entry;
+    candidates.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    return candidates[0];
+}
+
+function saveCachedMosquesForCoords(lat, lng, mosques, sourceLabel = 'Overpass') {
     try {
-        localStorage.setItem(STORAGE_KEYS.MOSQUES_CACHE, JSON.stringify({
+        const entries = readAllMosqueCacheEntries();
+        const key = getMosqueCacheCoordKey(lat, lng);
+        entries[key] = {
             lat,
             lng,
             timestamp: Date.now(),
+            sourceLabel,
             mosques
-        }));
+        };
+
+        // En güncel 20 koordinat anahtarını sakla
+        const sortedKeys = Object.keys(entries).sort((a, b) => (entries[b]?.timestamp || 0) - (entries[a]?.timestamp || 0));
+        const trimmed = {};
+        sortedKeys.slice(0, 20).forEach((k) => {
+            trimmed[k] = entries[k];
+        });
+
+        localStorage.setItem(STORAGE_KEYS.MOSQUES_CACHE, JSON.stringify({ entries: trimmed }));
     } catch (e) {
         console.error('Cami önbelleği kaydetme hatası:', e);
     }
@@ -6174,7 +6280,7 @@ async function queryOverpassWithFallback(query) {
     for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
         const endpoint = OVERPASS_ENDPOINTS[i];
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 7000);
+        const timeoutId = setTimeout(() => controller.abort(), OVERPASS_TIMEOUT_MS);
 
         try {
             const res = await fetch(endpoint, {
@@ -6202,6 +6308,62 @@ async function queryOverpassWithFallback(query) {
     throw lastError || new Error('Tüm Overpass sunucuları yanıt vermedi');
 }
 
+async function fetchMosquesFromPhoton(lat, lng) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 9500);
+    const url = `https://photon.komoot.io/api/?q=cami&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&limit=15`;
+
+    try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+
+        const json = await res.json();
+        const features = Array.isArray(json?.features) ? json.features : [];
+
+        const worshipOnly = features.filter((f) => {
+            const p = f?.properties || {};
+            return p.osm_value === 'place_of_worship' || p.osm_key === 'amenity';
+        });
+        const sourceList = worshipOnly.length > 0 ? worshipOnly : features;
+
+        const parsed = [];
+        sourceList.forEach((f, idx) => {
+            const coords = f?.geometry?.coordinates;
+            if (!Array.isArray(coords) || coords.length < 2) return;
+            const mLng = Number(coords[0]);
+            const mLat = Number(coords[1]);
+            if (!Number.isFinite(mLat) || !Number.isFinite(mLng)) return;
+
+            const p = f.properties || {};
+            const name = p.name || 'Cami / Mescid';
+            const addrParts = [p.street, p.district || p.suburb, p.city].filter(Boolean);
+            const address = addrParts.join(', ');
+
+            const isDup = parsed.some((prev) =>
+                prev.name.toLowerCase() === name.toLowerCase()
+                && haversineDistanceMeters(prev.lat, prev.lng, mLat, mLng) < 40
+            );
+            if (isDup) return;
+
+            parsed.push({
+                id: `photon_${p.osm_id || idx}`,
+                name,
+                address,
+                lat: mLat,
+                lng: mLng,
+                distanceMeters: haversineDistanceMeters(lat, lng, mLat, mLng)
+            });
+        });
+
+        parsed.sort((a, b) => a.distanceMeters - b.distanceMeters);
+        return parsed;
+    } catch (err) {
+        clearTimeout(timeoutId);
+        throw err;
+    }
+}
+
 async function fetchNearbyMosquesOverpass(lat, lng, centerMap = true, forceRefresh = false) {
     if (mosquesState.isFetching) return;
 
@@ -6216,9 +6378,9 @@ async function fetchNearbyMosquesOverpass(lat, lng, centerMap = true, forceRefre
         setTimeout(() => map.invalidateSize(), 120);
     }
 
-    // 15 dakikalık localStorage önbelleğini kontrol et (kullanıcı aynı <300m bölgedeyse API'yi yorma)
+    // 24 saatlik koordinat anahtarlı localStorage önbelleğini kontrol et
     if (!forceRefresh) {
-        const cached = loadCachedMosquesForCoords(lat, lng);
+        const cached = loadCachedMosquesForCoords(lat, lng, false);
         if (cached) {
             mosquesState.mosques = cached.mosques.map((m) => ({
                 ...m,
@@ -6231,7 +6393,7 @@ async function fetchNearbyMosquesOverpass(lat, lng, centerMap = true, forceRefre
             const cacheTimeStr = new Date(cached.timestamp).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (lastEl) lastEl.textContent = `Önbellek (${cacheTimeStr})`;
             if (statusEl) {
-                statusEl.textContent = `Konumunuza 3 km çevrede ${mosquesState.mosques.length} cami bulundu (${lat.toFixed(4)}°, ${lng.toFixed(4)}°).`;
+                statusEl.textContent = `Konumunuza yakın ${mosquesState.mosques.length} cami listelendi (${lat.toFixed(4)}°, ${lng.toFixed(4)}°).`;
             }
             renderMosquesMapAndList();
             return;
@@ -6244,27 +6406,68 @@ async function fetchNearbyMosquesOverpass(lat, lng, centerMap = true, forceRefre
     if (refreshIcon) refreshIcon.classList.add('animate-spin');
     if (badgeEl) badgeEl.textContent = 'Taranıyor...';
 
-    // Hızlı Overpass sorgusu: [timeout:10], yalnızca node + way ve out center;
-    const query = `[out:json][timeout:10];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng}););out center;`;
+    // Hızlı Overpass sorgusu: [timeout:12], yalnızca node + way ve out center;
+    const query = `[out:json][timeout:12];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_SEARCH_RADIUS_M},${lat},${lng}););out center;`;
 
     try {
-        const { elements } = await queryOverpassWithFallback(query);
-        const parsed = parseOverpassMosqueElements(elements, lat, lng);
+        let parsed = [];
+        let sourceUsed = 'Overpass';
+
+        try {
+            const { elements } = await queryOverpassWithFallback(query);
+            parsed = parseOverpassMosqueElements(elements, lat, lng);
+        } catch (overpassErr) {
+            // Tüm Overpass sunucuları yanıt vermezse son çare olarak Photon API'ye geç
+            parsed = await fetchMosquesFromPhoton(lat, lng);
+            sourceUsed = 'Photon';
+        }
+
+        if (parsed.length === 0) {
+            // Eğer sonuç boşsa yine kayıtlı önbellek var mı diye bak
+            const fallbackCached = loadCachedMosquesForCoords(lat, lng, true);
+            if (fallbackCached) {
+                parsed = fallbackCached.mosques.map((m) => ({
+                    ...m,
+                    distanceMeters: haversineDistanceMeters(lat, lng, m.lat, m.lng)
+                })).sort((a, b) => a.distanceMeters - b.distanceMeters);
+                sourceUsed = 'Önbellek';
+            }
+        } else {
+            saveCachedMosquesForCoords(lat, lng, parsed, sourceUsed);
+        }
 
         mosquesState.mosques = parsed;
-        mosquesState.lastFetchCoords = { lat, lng };
-        saveCachedMosquesForCoords(lat, lng, parsed);
+        if (parsed.length > 0) {
+            mosquesState.lastFetchCoords = { lat, lng };
+        }
 
         const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        if (lastEl) lastEl.textContent = `Son güncelleme: ${nowStr}`;
+        if (lastEl) lastEl.textContent = `${sourceUsed} • ${nowStr}`;
         if (statusEl) {
-            statusEl.textContent = `Konumunuza 3 km çevrede ${parsed.length} cami bulundu (${lat.toFixed(4)}°, ${lng.toFixed(4)}°).`;
+            statusEl.textContent = parsed.length > 0
+                ? `Çevrenizde ${parsed.length} cami bulundu (${lat.toFixed(4)}°, ${lng.toFixed(4)}°).`
+                : 'Çevrenizde cami bulunamadı; aşağıdaki Google Haritalar butonunu kullanabilirsiniz.';
         }
     } catch (err) {
-        if (statusEl) {
-            statusEl.textContent = 'Overpass sunucuları şu an yoğun. Lütfen birkaç saniye sonra "Yenile"ye basın.';
+        // Tüm API'ler başarısız olduysa kayıtlı eski önbelleği göster (hata göstermeden)
+        const staleCached = loadCachedMosquesForCoords(lat, lng, true);
+        if (staleCached) {
+            mosquesState.mosques = staleCached.mosques.map((m) => ({
+                ...m,
+                distanceMeters: haversineDistanceMeters(lat, lng, m.lat, m.lng)
+            })).sort((a, b) => a.distanceMeters - b.distanceMeters);
+            mosquesState.lastFetchCoords = { lat, lng };
+            const cacheTimeStr = new Date(staleCached.timestamp).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            if (lastEl) lastEl.textContent = `Kayıtlı Liste (${cacheTimeStr})`;
+            if (statusEl) {
+                statusEl.textContent = `Sunucular yoğun olduğu için kayıtlı ${mosquesState.mosques.length} cami gösteriliyor.`;
+            }
+        } else {
+            mosquesState.mosques = [];
+            if (statusEl) {
+                statusEl.textContent = 'Canlı harita sunucularına ulaşılamadı; doğrudan Google Haritalar üzerinden yakın camileri görebilirsiniz.';
+            }
         }
-        showToast('Harita Verisi Alınamadı', 'Yedek Overpass sunucuları da geçici olarak yanıt veremedi; tekrar deneyebilirsiniz.', 'amber');
     } finally {
         mosquesState.isFetching = false;
         if (refreshIcon) refreshIcon.classList.remove('animate-spin');
