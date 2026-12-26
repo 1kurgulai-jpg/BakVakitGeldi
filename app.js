@@ -849,21 +849,211 @@ function findNearestCity(lat, lng) {
     return { city: nearest, distanceKm: minDistanceKm };
 }
 
-async function resolveLocalityLabel(lat, lng) {
+const TR_ISO_PROVINCE_MAP = {
+    'TR-01': 'Adana', 'TR-02': 'Adiyaman', 'TR-03': 'Afyonkarahisar', 'TR-04': 'Agri',
+    'TR-05': 'Amasya', 'TR-06': 'Ankara', 'TR-07': 'Antalya', 'TR-08': 'Artvin',
+    'TR-09': 'Aydin', 'TR-10': 'Balikesir', 'TR-11': 'Bilecik', 'TR-12': 'Bingol',
+    'TR-13': 'Bitlis', 'TR-14': 'Bolu', 'TR-15': 'Burdur', 'TR-16': 'Bursa',
+    'TR-17': 'Canakkale', 'TR-18': 'Cankiri', 'TR-19': 'Corum', 'TR-20': 'Denizli',
+    'TR-21': 'Diyarbakir', 'TR-22': 'Edirne', 'TR-23': 'Elazig', 'TR-24': 'Erzincan',
+    'TR-25': 'Erzurum', 'TR-26': 'Eskisehir', 'TR-27': 'Gaziantep', 'TR-28': 'Giresun',
+    'TR-29': 'Gumushane', 'TR-30': 'Hakkari', 'TR-31': 'Hatay', 'TR-32': 'Isparta',
+    'TR-33': 'Mersin', 'TR-34': 'Istanbul', 'TR-35': 'Izmir', 'TR-36': 'Kars',
+    'TR-37': 'Kastamonu', 'TR-38': 'Kayseri', 'TR-39': 'Kirklareli', 'TR-40': 'Kirsehir',
+    'TR-41': 'Kocaeli', 'TR-42': 'Konya', 'TR-43': 'Kutahya', 'TR-44': 'Malatya',
+    'TR-45': 'Manisa', 'TR-46': 'Kahramanmaras', 'TR-47': 'Mardin', 'TR-48': 'Mugla',
+    'TR-49': 'Mus', 'TR-50': 'Nevsehir', 'TR-51': 'Nigde', 'TR-52': 'Ordu',
+    'TR-53': 'Rize', 'TR-54': 'Sakarya', 'TR-55': 'Samsun', 'TR-56': 'Siirt',
+    'TR-57': 'Sinop', 'TR-58': 'Sivas', 'TR-59': 'Tekirdag', 'TR-60': 'Tokat',
+    'TR-61': 'Trabzon', 'TR-62': 'Tunceli', 'TR-63': 'Sanliurfa', 'TR-64': 'Usak',
+    'TR-65': 'Van', 'TR-66': 'Yozgat', 'TR-67': 'Zonguldak', 'TR-68': 'Aksaray',
+    'TR-69': 'Bayburt', 'TR-70': 'Karaman', 'TR-71': 'Kirikkale', 'TR-72': 'Batman',
+    'TR-73': 'Sirnak', 'TR-74': 'Bartin', 'TR-75': 'Ardahan', 'TR-76': 'Igdir',
+    'TR-77': 'Yalova', 'TR-78': 'Karabuk', 'TR-79': 'Kilis', 'TR-80': 'Osmaniye',
+    'TR-81': 'Duzce'
+};
+
+function normalizeTurkishProvinceKey(val) {
+    if (!val || typeof val !== 'string') return '';
+    return val
+        .trim()
+        .replace(/[İI]/g, 'i')
+        .replace(/[ı]/g, 'i')
+        .toLowerCase()
+        .replace(/[ş]/g, 's')
+        .replace(/[ğ]/g, 'g')
+        .replace(/[ü]/g, 'u')
+        .replace(/[ö]/g, 'o')
+        .replace(/[ç]/g, 'c')
+        .replace(/[â]/g, 'a')
+        .replace(/\b(ili|province|vilayeti|buyuksehir belediyesi|merkez)\b/g, '')
+        .replace(/[^a-z]/g, '');
+}
+
+function findCityByProvinceName(rawName, isoCode = '') {
+    if (isoCode && typeof isoCode === 'string') {
+        const mappedId = TR_ISO_PROVINCE_MAP[isoCode.trim().toUpperCase()];
+        if (mappedId) {
+            const byIso = CITIES.find((c) => c.id === mappedId);
+            if (byIso) return byIso;
+        }
+    }
+
+    const norm = normalizeTurkishProvinceKey(rawName);
+    if (!norm) return null;
+
+    const aliases = {
+        icel: 'Mersin',
+        izmit: 'Kocaeli',
+        adapazari: 'Sakarya',
+        antakya: 'Hatay',
+        afyon: 'Afyonkarahisar',
+        urfa: 'Sanliurfa',
+        antep: 'Gaziantep',
+        maras: 'Kahramanmaras'
+    };
+    if (aliases[norm]) {
+        const aliased = CITIES.find((c) => c.id === aliases[norm]);
+        if (aliased) return aliased;
+    }
+
+    const exact = CITIES.find((c) =>
+        normalizeTurkishProvinceKey(c.id) === norm || normalizeTurkishProvinceKey(c.name) === norm
+    );
+    return exact || null;
+}
+
+function getAndroidBridgeLocation() {
     try {
-        const controller = new AbortController();
-        const tId = setTimeout(() => controller.abort(), 2500);
+        if (!window.AndroidNotification || typeof window.AndroidNotification.getResolvedLocationJson !== 'function') {
+            return null;
+        }
+        const raw = window.AndroidNotification.getResolvedLocationJson();
+        if (!raw) return null;
+        const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (!data || typeof data !== 'object') return null;
+
+        const provinceRaw = (data.province || data.il || data.adminArea || data.city || '').trim();
+        const districtRaw = (data.district || data.ilce || data.locality || data.subAdminArea || '').trim();
+        const lat = Number(data.lat ?? data.latitude);
+        const lng = Number(data.lng ?? data.lon ?? data.longitude);
+        const cityObj = findCityByProvinceName(provinceRaw, data.isoCode || '');
+
+        if (!cityObj && !provinceRaw) return null;
+        return {
+            cityObj,
+            province: cityObj ? cityObj.name : provinceRaw,
+            district: districtRaw,
+            lat: Number.isFinite(lat) ? lat : (cityObj ? cityObj.lat : null),
+            lng: Number.isFinite(lng) ? lng : (cityObj ? cityObj.lng : null),
+            source: 'android_bridge'
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+async function resolveLocalityFromNominatim(lat, lng) {
+    const controller = new AbortController();
+    const tId = setTimeout(() => controller.abort(), 4500);
+    try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=tr&addressdetails=1`;
+        const res = await fetch(url, {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal
+        });
+        clearTimeout(tId);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const addr = data?.address;
+        if (!addr || typeof addr !== 'object') return null;
+
+        const isoCode = addr['ISO3166-2-lvl4'] || '';
+        const provinceCandidates = [addr.province, addr.state, addr.city].filter(Boolean);
+        let cityObj = null;
+        for (const cand of provinceCandidates) {
+            cityObj = findCityByProvinceName(cand, '');
+            if (cityObj) break;
+        }
+        if (!cityObj && isoCode) {
+            cityObj = findCityByProvinceName('', isoCode);
+        }
+
+        const district = (
+            addr.town
+            || addr.county
+            || addr.city_district
+            || addr.district
+            || addr.suburb
+            || addr.village
+            || ''
+        ).trim();
+
+        if (!cityObj && !district) return null;
+        return {
+            cityObj,
+            province: cityObj ? cityObj.name : (addr.province || addr.state || ''),
+            district,
+            source: 'nominatim'
+        };
+    } catch (e) {
+        clearTimeout(tId);
+        return null;
+    }
+}
+
+async function resolveLocalityFromBigDataCloud(lat, lng) {
+    const controller = new AbortController();
+    const tId = setTimeout(() => controller.abort(), 3500);
+    try {
         const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=tr`;
         const res = await fetch(url, { signal: controller.signal });
         clearTimeout(tId);
         if (!res.ok) return null;
         const data = await res.json();
+        const provinceRaw = (data.principalSubdivision || data.city || '').trim();
         const district = (data.locality || data.city || '').trim();
-        const province = (data.principalSubdivision || '').trim();
-        return { district, province };
+        const cityObj = findCityByProvinceName(provinceRaw);
+        if (!cityObj && !district) return null;
+        return {
+            cityObj,
+            province: cityObj ? cityObj.name : provinceRaw,
+            district,
+            source: 'bigdatacloud'
+        };
     } catch (e) {
+        clearTimeout(tId);
         return null;
     }
+}
+
+async function resolveProvinceAndDistrict(lat, lng) {
+    // 1. Öncelik: Android WebView Köprüsü (Geocoder ile doğrulanmış il/ilçe)
+    const androidLoc = getAndroidBridgeLocation();
+    if (androidLoc && androidLoc.cityObj) {
+        return androidLoc;
+    }
+
+    // 2. Öncelik: OpenStreetMap Nominatim (accept-language=tr) Reverse Geocoding
+    const nomLoc = await resolveLocalityFromNominatim(lat, lng);
+    if (nomLoc && nomLoc.cityObj) {
+        return nomLoc;
+    }
+
+    // 2b. Yedek Reverse Geocoding: BigDataCloud
+    const bdcLoc = await resolveLocalityFromBigDataCloud(lat, lng);
+    if (bdcLoc && bdcLoc.cityObj) {
+        return bdcLoc;
+    }
+
+    // 3. Son Çare (Fallback): İnternet yoksa veya API boş dönerse en yakın il merkezi mesafesi
+    const { city: nearestCity } = findNearestCity(lat, lng);
+    return {
+        cityObj: nearestCity,
+        province: nearestCity.name,
+        district: nomLoc?.district || bdcLoc?.district || '',
+        source: 'distance_fallback'
+    };
 }
 
 function openLocationPromptModal() {
@@ -901,10 +1091,62 @@ function maybePromptFirstVisitLocation() {
     }
 }
 
+function applyResolvedLocationToApp(resolvedCity, district, lat, lng, fromModal = false, source = 'geo') {
+    try {
+        localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'granted');
+    } catch (e) {}
+
+    setSelectedCity(resolvedCity.id);
+    const citySelect = document.getElementById('citySelect');
+    if (citySelect) {
+        citySelect.value = resolvedCity.id;
+    }
+
+    const cleanDistrict = (district || '').trim();
+    const displayLabel = cleanDistrict && normalizeTurkishProvinceKey(cleanDistrict) !== normalizeTurkishProvinceKey(resolvedCity.name)
+        ? `${cleanDistrict}, ${resolvedCity.name}`
+        : resolvedCity.name;
+
+    const qLat = Number.isFinite(lat) ? lat : resolvedCity.lat;
+    const qLng = Number.isFinite(lng) ? lng : resolvedCity.lng;
+
+    state.qibla.lat = qLat;
+    state.qibla.lng = qLng;
+    state.qibla.sourceName = `${displayLabel} (GPS)`;
+    state.qibla.qiblaAngle = calculateQiblaAngle(qLat, qLng);
+    renderQiblaCompassUI(true);
+
+    const allowBtn = document.getElementById('locationAllowBtn');
+    const allowBtnText = document.getElementById('locationAllowBtnText');
+    const headerLocateBtn = document.getElementById('headerLocateBtn');
+    if (fromModal && allowBtn && allowBtnText) {
+        allowBtn.disabled = false;
+        allowBtnText.textContent = 'Evet, Konumumu Bul';
+    }
+    if (headerLocateBtn) {
+        headerLocateBtn.classList.remove('animate-pulse');
+    }
+    closeLocationPromptModal();
+
+    showToast(
+        `Konumunuz Bulundu: ${displayLabel} ✓`,
+        `${resolvedCity.name} için Diyanet namaz vakitleri ve kıble yönü (${state.qibla.qiblaAngle}°) güncellendi.`,
+        'emerald'
+    );
+    trackVercelEvent('Location_AutoDetect', { city: resolvedCity.id, source: `${fromModal ? 'modal' : 'header'}_${source}` });
+}
+
 function detectCityByGeolocation(fromModal = false) {
     const allowBtn = document.getElementById('locationAllowBtn');
     const allowBtnText = document.getElementById('locationAllowBtnText');
     const headerLocateBtn = document.getElementById('headerLocateBtn');
+
+    // 1. Öncelik: Android WebView içinde doğrudan çözünürlük varsa kullan
+    const androidLoc = getAndroidBridgeLocation();
+    if (androidLoc && androidLoc.cityObj) {
+        applyResolvedLocationToApp(androidLoc.cityObj, androidLoc.district, androidLoc.lat, androidLoc.lng, fromModal, 'android_bridge');
+        return;
+    }
 
     if (!navigator.geolocation) {
         try {
@@ -933,45 +1175,8 @@ function detectCityByGeolocation(fromModal = false) {
     navigator.geolocation.getCurrentPosition(
         async (pos) => {
             const { latitude, longitude } = pos.coords;
-            const { city: nearestCity } = findNearestCity(latitude, longitude);
-            const geoInfo = await resolveLocalityLabel(latitude, longitude);
-
-            try {
-                localStorage.setItem(STORAGE_KEYS.LOCATION_PROMPT_DONE, 'granted');
-            } catch (e) {}
-
-            // Seçilen ili güncelle ve vakitleri çek
-            setSelectedCity(nearestCity.id);
-            const citySelect = document.getElementById('citySelect');
-            if (citySelect) {
-                citySelect.value = nearestCity.id;
-            }
-
-            // Kıble açısını tam GPS koordinatlarına göre hassas güncelle
-            const displayLabel = geoInfo?.district && geoInfo.district !== nearestCity.name
-                ? `${geoInfo.district}, ${nearestCity.name}`
-                : nearestCity.name;
-            state.qibla.lat = latitude;
-            state.qibla.lng = longitude;
-            state.qibla.sourceName = `${displayLabel} (GPS)`;
-            state.qibla.qiblaAngle = calculateQiblaAngle(latitude, longitude);
-            renderQiblaCompassUI(true);
-
-            if (fromModal && allowBtn && allowBtnText) {
-                allowBtn.disabled = false;
-                allowBtnText.textContent = 'Evet, Konumumu Bul';
-            }
-            if (headerLocateBtn) {
-                headerLocateBtn.classList.remove('animate-pulse');
-            }
-            closeLocationPromptModal();
-
-            showToast(
-                `Konumunuz Bulundu: ${displayLabel} ✓`,
-                `${nearestCity.name} için Diyanet namaz vakitleri ve kıble yönü (${state.qibla.qiblaAngle}°) güncellendi.`,
-                'emerald'
-            );
-            trackVercelEvent('Location_AutoDetect', { city: nearestCity.id, source: fromModal ? 'modal' : 'header' });
+            const resolved = await resolveProvinceAndDistrict(latitude, longitude);
+            applyResolvedLocationToApp(resolved.cityObj, resolved.district, latitude, longitude, fromModal, resolved.source);
         },
         () => {
             try {
