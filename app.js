@@ -1673,7 +1673,7 @@ function renderNotificationUI() {
         dot?.classList.remove('hidden');
         if (cardBtn) {
             cardBtn.textContent = t('notif_btn_on');
-            cardBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shrink-0';
+            cardBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition shrink-0';
         }
         if (subtext) {
             subtext.textContent = t('notif_card_sub_on', { city: cityObj.name });
@@ -1682,7 +1682,7 @@ function renderNotificationUI() {
         dot?.classList.add('hidden');
         if (cardBtn) {
             cardBtn.textContent = t('notif_btn_enable_perm');
-            cardBtn.className = 'px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition shrink-0';
+            cardBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold transition shrink-0';
         }
         if (subtext) {
             subtext.textContent = t('notif_card_sub_perm');
@@ -1691,7 +1691,7 @@ function renderNotificationUI() {
         dot?.classList.add('hidden');
         if (cardBtn) {
             cardBtn.textContent = t('notif_btn_open');
-            cardBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition shrink-0';
+            cardBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 text-[11px] font-semibold transition shrink-0';
         }
         if (subtext) {
             subtext.textContent = t('notif_card_sub_off');
@@ -1701,10 +1701,10 @@ function renderNotificationUI() {
     if (soundBtn && soundText) {
         if (state.soundEnabled) {
             soundText.textContent = t('sound_on');
-            soundBtn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 transition';
+            soundBtn.className = 'px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[11px] font-semibold flex items-center gap-1 transition shrink-0';
         } else {
             soundText.textContent = t('sound_off');
-            soundBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition';
+            soundBtn.className = 'px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold flex items-center gap-1 transition shrink-0';
         }
     }
 
@@ -2166,19 +2166,19 @@ function renderSixTimingsGrid() {
         const timeVal = timings[v.key] || '--:--';
 
         const box = document.createElement('div');
-        box.className = `flex flex-col items-center justify-center p-2.5 rounded-xl border transition-all ${
+        box.className = `flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg border transition-all min-w-0 ${
             isActive
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20 scale-[1.02]'
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                 : 'bg-slate-50/80 dark:bg-slate-950/60 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300'
         }`;
 
         box.innerHTML = `
-            <span class="text-[11px] font-semibold uppercase tracking-wide ${
+            <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-tight truncate max-w-full ${
                 isActive ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
             }">
                 ${t(`vakit_${v.key}`)}
             </span>
-            <span class="font-mono text-sm sm:text-base font-bold mt-0.5">
+            <span class="font-mono text-[11px] sm:text-sm font-bold leading-tight mt-0.5">
                 ${timeVal}
             </span>
         `;
@@ -2313,9 +2313,9 @@ function renderCalendarSection() {
 
     const formatter = new Intl.DateTimeFormat(getAppLocale(), {
         day: 'numeric',
-        month: 'long',
+        month: 'short',
         year: 'numeric',
-        weekday: 'long'
+        weekday: 'short'
     });
     document.getElementById('selectedDateFormatted').textContent = formatter.format(selectedDateObj);
 
@@ -2332,19 +2332,19 @@ function renderCalendarSection() {
 
     if (diffDays === 0) {
         badge.textContent = t('badge_today');
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-md mb-1';
+        badge.className = 'inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0';
         todayBtn.classList.add('hidden');
     } else if (diffDays === -1) {
         badge.textContent = t('badge_yesterday');
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-md mb-1';
+        badge.className = 'inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded shrink-0';
         todayBtn.classList.remove('hidden');
     } else if (diffDays < -1) {
         badge.textContent = t('badge_days_ago', { count: Math.abs(diffDays) });
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-md mb-1';
+        badge.className = 'inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded shrink-0';
         todayBtn.classList.remove('hidden');
     } else {
         badge.textContent = t('badge_days_later', { count: diffDays });
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-0.5 rounded-md mb-1';
+        badge.className = 'inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-1.5 py-0.5 rounded shrink-0';
         todayBtn.classList.remove('hidden');
     }
 
@@ -2363,28 +2363,28 @@ function renderCalendarSection() {
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
+        btn.className = `flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg border transition-all ${
             isSelected
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20 scale-[1.02]'
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                 : 'bg-slate-50/80 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300'
         }`;
 
-        let dotsHtml = '<div class="flex items-center gap-0.5 mt-1.5">';
+        let dotsHtml = '<div class="flex items-center gap-0.5 mt-1">';
         for (let dotIndex = 0; dotIndex < 5; dotIndex++) {
             const filled = dotIndex < completed;
             if (isSelected) {
-                dotsHtml += `<span class="w-1.5 h-1.5 rounded-full ${filled ? 'bg-white' : 'bg-emerald-800/60'}"></span>`;
+                dotsHtml += `<span class="w-1 h-1 rounded-full ${filled ? 'bg-white' : 'bg-emerald-800/60'}"></span>`;
             } else {
-                dotsHtml += `<span class="w-1.5 h-1.5 rounded-full ${filled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}"></span>`;
+                dotsHtml += `<span class="w-1 h-1 rounded-full ${filled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}"></span>`;
             }
         }
         dotsHtml += '</div>';
 
         btn.innerHTML = `
-            <span class="text-[11px] font-medium ${isSelected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'}">
+            <span class="text-[10px] font-medium leading-none truncate max-w-full ${isSelected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'}">
                 ${isToday ? t('badge_today') : shortDayFormatter.format(d)}
             </span>
-            <span class="text-sm sm:text-base font-bold mt-0.5">${d.getDate()}</span>
+            <span class="text-xs sm:text-sm font-bold leading-tight mt-0.5">${d.getDate()}</span>
             ${dotsHtml}
         `;
 
@@ -2420,43 +2420,41 @@ function renderPrayerList(changedPrayerId = null) {
         const isCurrentActivePrayer = isTodaySelected && state.activePrayerIdNow === prayer.id;
 
         const mainTime = timings[prayer.vakitKey] || '--:--';
-        const timeBadgeText = prayer.id === 'sabah'
-            ? `${timings.imsak} • ${t('vakit_gunes')} ${timings.gunes}`
-            : mainTime;
+        const timeBadgeText = mainTime;
         const prayerNameLoc = t(`prayer_${prayer.id}_name`);
         const prayerSubLoc = t(`prayer_${prayer.id}_sub`);
 
         const card = document.createElement('div');
-        card.className = `group relative rounded-2xl p-4 sm:p-5 border transition-all duration-200 ${
+        card.className = `group relative rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 border transition-all duration-150 ${
             isJustChanged ? 'prayer-card-completed' : ''
         } ${
             isExplicitPrayed
-                ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-500/70 dark:border-emerald-500/60 shadow-sm shadow-emerald-500/10'
+                ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-500/70 dark:border-emerald-500/60 shadow-sm'
                 : isDefaultPrayed
                 ? isCurrentActivePrayer
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-500 dark:border-emerald-500/80 ring-2 ring-emerald-500/15 shadow-md'
-                    : 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-500/40 dark:border-emerald-500/40 shadow-sm'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-500 ring-1 ring-emerald-500/20 shadow-sm'
+                    : 'bg-emerald-50/55 dark:bg-emerald-950/20 border-emerald-500/35 dark:border-emerald-500/35'
                 : isMissed
-                ? 'bg-rose-50/85 dark:bg-rose-950/30 border-rose-500/70 dark:border-rose-500/60 shadow-sm shadow-rose-500/10'
-                : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm'
+                ? 'bg-rose-50/85 dark:bg-rose-950/30 border-rose-500/70 dark:border-rose-500/60 shadow-sm'
+                : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
         }`;
 
         card.innerHTML = `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start sm:items-center gap-3.5 select-none flex-1">
-                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 sm:gap-2.5 select-none min-w-0 flex-1">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                         isPrayed
-                            ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
+                            ? 'bg-emerald-500 text-white shadow-sm'
                             : isMissed
-                            ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-emerald-500/10 group-hover:text-emerald-500'
+                            ? 'bg-rose-600 text-white shadow-sm'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }">
-                        <i data-lucide="${isPrayed ? 'check-circle-2' : isMissed ? 'x-circle' : prayer.icon}" class="w-6 h-6"></i>
+                        <i data-lucide="${isPrayed ? 'check-circle-2' : isMissed ? 'x-circle' : prayer.icon}" class="w-4 h-4"></i>
                     </div>
 
-                    <div class="space-y-1">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h4 class="font-bold text-base sm:text-lg ${
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate ${
                                 isPrayed
                                     ? 'text-emerald-950 dark:text-emerald-200'
                                     : isMissed
@@ -2466,106 +2464,79 @@ function renderPrayerList(changedPrayerId = null) {
                                 ${prayerNameLoc}
                             </h4>
 
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-mono text-xs font-bold ${
+                            <span class="inline-flex items-center font-mono text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md leading-none ${
                                 isPrayed
-                                    ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
                                     : isMissed
-                                    ? 'bg-rose-500/20 text-rose-800 dark:text-rose-200'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700'
+                                    ? 'bg-rose-500/15 text-rose-800 dark:text-rose-200'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                             }">
-                                <i data-lucide="clock" class="w-3 h-3"></i>
                                 ${timeBadgeText}
                             </span>
 
                             ${
                                 isCurrentActivePrayer
-                                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                        ${t('current_vakit_pill')}
+                                    ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 leading-none">
+                                        <span class="w-1 h-1 rounded-full bg-amber-500 animate-pulse"></span>
+                                        <span class="hidden sm:inline">${t('current_vakit_pill')}</span>
                                     </span>`
                                     : ''
                             }
-
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                                isPrayed
-                                    ? mode === 'kaza'
-                                        ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                                        : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                                    : isMissed
-                                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                            }">
-                                ${
-                                    isExplicitPrayed
-                                        ? mode === 'kaza'
-                                            ? t('status_prayed_kaza')
-                                            : t('status_prayed')
-                                        : isDefaultPrayed
-                                        ? t('status_prayed_default')
-                                        : isMissed
-                                        ? isKazaAdded
-                                            ? t('status_missed_kaza')
-                                            : t('status_missed')
-                                        : t('status_waiting')
-                                }
-                            </span>
                         </div>
-                        <p class="text-xs sm:text-sm ${
-                            isPrayed
-                                ? 'text-emerald-700/80 dark:text-emerald-300/70'
-                                : isMissed
-                                ? 'text-rose-700/80 dark:text-rose-300/75'
-                                : 'text-slate-500 dark:text-slate-400'
-                        }">
-                            ${prayerSubLoc}
-                        </p>
+                        <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+                            <p class="text-[10px] sm:text-[11px] truncate ${
+                                isPrayed
+                                    ? 'text-emerald-700/80 dark:text-emerald-300/75'
+                                    : isMissed
+                                    ? 'text-rose-700/85 dark:text-rose-300/80'
+                                    : 'text-slate-500 dark:text-slate-400'
+                            }">
+                                ${isMissed && isKazaAdded ? t('status_missed_kaza') : prayerSubLoc}
+                            </p>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 self-end sm:self-center w-full sm:w-auto justify-end">
+                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
                     ${
                         isExplicitPrayed
-                            ? `
-                        <button type="button" data-mode-toggle="${prayer.id}"
-                            title="${t('mode_eda_lbl')} / ${t('mode_kaza_lbl')}"
-                            class="px-3 py-2 rounded-xl text-xs font-semibold border transition ${
-                                mode === 'kaza'
-                                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                                    : 'bg-white/70 dark:bg-slate-900/60 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-white'
-                            }">
-                            ${mode === 'kaza' ? t('mode_kaza_lbl') : t('mode_eda_lbl')}
-                        </button>
-                    `
+                            ? `<button type="button" data-mode-toggle="${prayer.id}"
+                                title="${t('mode_eda_lbl')} / ${t('mode_kaza_lbl')}"
+                                class="hidden sm:inline-flex px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${
+                                    mode === 'kaza'
+                                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                                        : 'bg-white/70 dark:bg-slate-900/60 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-white'
+                                }">
+                                ${mode === 'kaza' ? t('mode_kaza_lbl') : t('mode_eda_lbl')}
+                            </button>`
                             : ''
                     }
 
-                    <!-- KILDIM BUTONU (Parlak Yeşil) -->
                     <button type="button"
                         data-prayer-decision="prayed"
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isPrayed}"
-                        class="flex-1 sm:flex-initial min-w-[112px] px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                        class="px-2 sm:px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all active:scale-95 ${
                             isExplicitPrayed
-                                ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/35 ring-2 ring-emerald-400/60 border border-emerald-400'
+                                ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400/70'
                                 : isDefaultPrayed
-                                ? 'bg-emerald-500/90 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/20 border border-emerald-400/70'
+                                ? 'bg-emerald-500/90 hover:bg-emerald-600 text-white shadow-sm'
                                 : 'bg-slate-100 hover:bg-emerald-500 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-500 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
-                        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                        <i data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>${t('btn_prayed')}</span>
                     </button>
 
-                    <!-- KILMADIM BUTONU (Belirgin Kırmızı) -->
                     <button type="button"
                         data-prayer-decision="missed"
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isMissed}"
-                        class="flex-1 sm:flex-initial min-w-[112px] px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                        class="px-2 sm:px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all active:scale-95 ${
                             isMissed
-                                ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/35 ring-2 ring-rose-400/60 border border-rose-400'
+                                ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm ring-1 ring-rose-400/70'
                                 : 'bg-slate-100 hover:bg-rose-600 hover:text-white dark:bg-slate-800 dark:hover:bg-rose-600 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
-                        <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
+                        <i data-lucide="x" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>${t('btn_missed')}</span>
                     </button>
                 </div>
@@ -2604,12 +2575,12 @@ function renderKazaSection() {
             : t('kaza_detail_4');
 
         const row = document.createElement('div');
-        row.className = 'py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.className = 'py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
         row.innerHTML = `
             <div class="space-y-0.5">
-                <div class="flex items-center gap-2">
-                    <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${kazaTitle}</h4>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                <div class="flex items-center gap-1.5">
+                    <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">${kazaTitle}</h4>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                         count > 0
                             ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
                             : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
@@ -2617,30 +2588,30 @@ function renderKazaSection() {
                         ${count > 0 ? t('kaza_debt_n', { count }) : t('kaza_no_debt')}
                     </span>
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">${kazaDetail}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${kazaDetail}</p>
             </div>
 
-            <div class="flex items-center justify-between sm:justify-end gap-2">
+            <div class="flex items-center justify-between sm:justify-end gap-1.5">
                 <button type="button" data-kaza-action="dec" data-kaza-id="${item.id}"
                     ${count === 0 ? 'disabled' : ''}
-                    class="px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95 ${
+                    class="px-2.5 py-1.5 rounded-lg font-bold text-xs transition flex items-center gap-1 active:scale-95 ${
                         count > 0
-                            ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 cursor-pointer'
+                            ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm cursor-pointer'
                             : 'bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed'
                     }"
                     title="${t('kaza_prayed_minus1')}">
-                    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
                     <span>${t('kaza_prayed_minus1')}</span>
                 </button>
 
-                <span class="min-w-[52px] text-center font-mono font-extrabold text-lg sm:text-xl ${
+                <span class="min-w-[40px] text-center font-mono font-extrabold text-base sm:text-lg ${
                     count > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
                 }">
                     ${count}
                 </span>
 
                 <button type="button" data-kaza-action="inc" data-kaza-id="${item.id}"
-                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-500/15 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-500/20 dark:hover:text-rose-400 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-xs sm:text-sm transition flex items-center justify-center active:scale-95"
+                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-500/15 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-500/20 dark:hover:text-rose-400 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-xs transition flex items-center justify-center active:scale-95"
                     title="${t('kaza_add_plus1')}">
                     ${t('kaza_add_plus1')}
                 </button>
@@ -2828,7 +2799,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=45', { updateViaCache: 'none' })
+            .register('./sw.js?v=46', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -3482,19 +3453,19 @@ function renderSurahList() {
         const reciterCredit = item.isLocalAudio ? t('audio_dua_credit') : t('audio_reciter_credit');
 
         const card = document.createElement('div');
-        card.className = `rounded-2xl border transition-all overflow-hidden ${
+        card.className = `rounded-xl border transition-all overflow-hidden ${
             isExpanded
-                ? 'border-emerald-500/70 dark:border-emerald-500/60 bg-emerald-50/30 dark:bg-slate-900 shadow-md'
+                ? 'border-emerald-500/70 dark:border-emerald-500/60 bg-emerald-50/30 dark:bg-slate-900 shadow-sm'
                 : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 hover:border-emerald-500/40'
         }`;
 
         card.innerHTML = `
-            <div class="w-full p-4 flex items-center justify-between gap-2 sm:gap-3">
+            <div class="w-full p-2.5 sm:p-3 flex items-center justify-between gap-2">
                 <button type="button" data-surah-toggle="${item.id}"
-                    class="flex items-center gap-3 min-w-0 flex-1 text-left select-none cursor-pointer">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold text-sm ${
+                    class="flex items-center gap-2.5 min-w-0 flex-1 text-left select-none cursor-pointer">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs ${
                         isExpanded
-                            ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
+                            ? 'bg-emerald-600 text-white shadow-sm'
                             : isSure
                             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                             : 'bg-teal-500/10 text-teal-600 dark:text-teal-400'
@@ -3502,9 +3473,9 @@ function renderSurahList() {
                         ${isSure ? '📖' : '🤲'}
                     </div>
                     <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${item.title}</h4>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">${item.title}</h4>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide ${
                                 isSure
                                     ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                                     : 'bg-teal-500/10 text-teal-700 dark:text-teal-300'
@@ -3512,7 +3483,7 @@ function renderSurahList() {
                                 ${item.badge}
                             </span>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${item.info}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${item.info}</p>
                     </div>
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -3534,63 +3505,63 @@ function renderSurahList() {
                 </div>
             </div>
 
-            <div class="${isExpanded ? 'block' : 'hidden'} px-4 pb-5 pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-4 overflow-hidden">
+            <div class="${isExpanded ? 'block' : 'hidden'} px-3 pb-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5 overflow-hidden">
                 ${
                     hasAudio
                         ? `<!-- Arapça Sesli Okuma Kontrol Barı -->
-                        <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+                        <div class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <button type="button" data-surah-mp3-btn="${item.id}" data-compact="0"
-                                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
                                     <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i>
                                     <span>Dinle (Hafız)</span>
                                 </button>
-                                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">${reciterCredit}</span>
+                                <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">${reciterCredit}</span>
                             </div>
 
-                            <div data-surah-progress-box="${item.id}" class="hidden pt-1 space-y-1">
-                                <span data-surah-track-note="${item.id}" class="hidden inline-block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"></span>
-                                <div class="flex items-center gap-2.5">
+                            <div data-surah-progress-box="${item.id}" class="hidden pt-0.5 space-y-1">
+                                <span data-surah-track-note="${item.id}" class="hidden inline-block text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"></span>
+                                <div class="flex items-center gap-2">
                                     <input type="range" min="0" max="100" value="0" data-surah-seek="${item.id}" aria-label="Ses ilerleme çubuğu"
                                         class="flex-1 accent-emerald-600 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer" />
-                                    <span data-surah-time="${item.id}" class="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+                                    <span data-surah-time="${item.id}" class="font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
                                         00:00 / --:--
                                     </span>
                                 </div>
                             </div>
 
-                            <p data-surah-error="${item.id}" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+                            <p data-surah-error="${item.id}" class="hidden text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2.5 py-1.5"></p>
                         </div>`
                         : ''
                 }
 
                 <!-- Arapça Metin Kartı -->
-                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${t('surah_arabic_lbl')}</span>
-                        <span class="text-[11px] text-slate-400 break-words">${item.info}</span>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 mb-1.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${t('surah_arabic_lbl')}</span>
+                        <span class="text-[10px] text-slate-400 break-words">${item.info}</span>
                     </div>
-                    <p dir="rtl" lang="ar" class="font-arabic text-2xl sm:text-3xl leading-[2.2] text-right text-slate-900 dark:text-slate-100 break-words">
+                    <p dir="rtl" lang="ar" class="font-arabic text-xl sm:text-2xl leading-[2.0] text-right text-slate-900 dark:text-slate-100 break-words">
                         ${item.arabic}
                     </p>
                 </div>
 
                 <!-- Türkçe Okunuşu -->
-                <div class="p-4 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/30 border border-emerald-500/20 overflow-hidden">
-                    <span class="block text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
+                <div class="p-2.5 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/30 border border-emerald-500/20 overflow-hidden">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-0.5">
                         ${t('surah_pron_lbl')}
                     </span>
-                    <p class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed italic break-words">
+                    <p class="text-xs font-medium text-slate-800 dark:text-slate-200 leading-relaxed italic break-words">
                         "${item.pronunciation}"
                     </p>
                 </div>
 
                 <!-- Türkçe Meali / Anlamı -->
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
-                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
                         ${t('surah_meaning_lbl')}
                     </span>
-                    <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed break-words">
                         ${item.meaning}
                     </p>
                 </div>
@@ -4895,16 +4866,16 @@ function syncFeedbackToggleButtonsUI() {
         if (!btn) return;
         if (zikirState.feedbackEnabled) {
             btn.className =
-                'px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+                'px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer';
             btn.innerHTML = `
-                <i data-lucide="volume-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                 <span>${t('sound_on')}</span>
             `;
         } else {
             btn.className =
-                'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer';
+                'px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer';
             btn.innerHTML = `
-                <i data-lucide="volume-x" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <i data-lucide="volume-x" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                 <span>${t('sound_off')}</span>
             `;
         }
@@ -4916,16 +4887,16 @@ function syncFeedbackToggleButtonsUI() {
         if (!btn) return;
         if (zikirState.vibrationEnabled) {
             btn.className =
-                'px-3 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 border border-teal-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+                'px-2.5 py-1 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 border border-teal-500/30 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer';
             btn.innerHTML = `
-                <i data-lucide="vibrate" class="w-4 h-4 text-teal-500 shrink-0"></i>
+                <i data-lucide="vibrate" class="w-3.5 h-3.5 text-teal-500 shrink-0"></i>
                 <span>${t('vib_on')}</span>
             `;
         } else {
             btn.className =
-                'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer';
+                'px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer';
             btn.innerHTML = `
-                <i data-lucide="Smartphone" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <i data-lucide="Smartphone" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                 <span>${t('vib_off')}</span>
             `;
         }
@@ -4952,36 +4923,36 @@ function renderSpecialDuasCategories() {
         card.type = 'button';
         card.setAttribute('data-open-dua-category', cat.id);
         card.className =
-            'text-left p-4 sm:p-5 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 dark:bg-slate-950/70 dark:hover:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500/40 transition-all group flex items-start justify-between gap-3 shadow-sm cursor-pointer';
+            'text-left p-3 sm:p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/50 dark:bg-slate-950/70 dark:hover:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500/40 transition-all group flex items-start justify-between gap-2.5 shadow-sm cursor-pointer';
 
         card.innerHTML = `
-            <div class="flex items-start gap-3.5 min-w-0">
-                <div class="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${cat.colorClass}">
-                    <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+            <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${cat.colorClass}">
+                    <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
                 </div>
-                <div class="min-w-0 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
+                <div class="min-w-0 space-y-0.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
                             ${cat.title}
                         </h4>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                             ${t('sd_dua_count', { count: duasInCat.length })}
                         </span>
                         ${
                             completedCount > 0
-                                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                                     ${t('sd_completed_ratio', { done: completedCount, total: duasInCat.length })}
                                    </span>`
                                 : ''
                         }
                     </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                         ${cat.desc}
                     </p>
                 </div>
             </div>
-            <div class="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition shrink-0 mt-1">
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <div class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 group-hover:text-emerald-500 transition shrink-0 mt-0.5">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </div>
         `;
 
@@ -5034,7 +5005,7 @@ function renderSpecialDuasList() {
         const isDone = currentCount >= dua.targetCount;
 
         const card = document.createElement('div');
-        card.className = `p-4 sm:p-5 rounded-2xl border transition-all space-y-3.5 ${
+        card.className = `p-3 sm:p-3.5 rounded-xl border transition-all space-y-2 ${
             isDone
                 ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-500/40 shadow-sm'
                 : 'bg-slate-50/70 dark:bg-slate-950/60 border-slate-200/80 dark:border-slate-800'
@@ -5384,8 +5355,8 @@ function switchMainTab(tabName, options = {}) {
         }
     };
 
-    const baseActiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-sm';
-    const baseInactiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-1 min-h-[58px] sm:min-h-[66px] min-w-0 w-full px-1 sm:px-2 py-1.5 rounded-xl text-xs sm:text-sm font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-white/95 hover:bg-white dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
+    const baseActiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] sm:min-h-[52px] min-w-0 w-full px-1 py-1 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-sm';
+    const baseInactiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] sm:min-h-[52px] min-w-0 w-full px-1 py-1 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-white/95 hover:bg-white dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];
@@ -5976,7 +5947,7 @@ function setupEventListeners() {
     });
 
     window.addEventListener('scroll', () => {
-        if (window.scrollY > 56 && !navMenuState.isCompact) {
+        if (window.scrollY > 36 && !navMenuState.isCompact) {
             setNavMenuCompact(true);
         } else if (window.scrollY <= 4 && navMenuState.isCompact && !navMenuState.lockedCompactByTab) {
             setNavMenuCompact(false, { showToggle: false });
@@ -6539,22 +6510,22 @@ function renderMosquesMapAndList() {
     }
 
     listEl.innerHTML = mosquesState.mosques.map((m, idx) => `
-        <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-emerald-400/50 transition">
-            <button type="button" data-mosque-focus-idx="${idx}" class="text-left min-w-0 flex-1 space-y-1 cursor-pointer">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">🕌 ${escapeHtmlSafe(m.name)}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+        <div class="p-2.5 sm:p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 hover:border-emerald-400/50 transition">
+            <button type="button" data-mosque-focus-idx="${idx}" class="text-left min-w-0 flex-1 space-y-0.5 cursor-pointer">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">🕌 ${escapeHtmlSafe(m.name)}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                         ${formatDistanceLabel(m.distanceMeters)}
                     </span>
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     ${escapeHtmlSafe(m.address || t('mosques_focus_hint'))}
                 </p>
             </button>
 
             <button type="button" data-mosque-dir-idx="${idx}"
-                class="self-start sm:self-auto shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-                <i data-lucide="navigation" class="w-3.5 h-3.5 shrink-0"></i>
+                class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1 shadow-sm cursor-pointer">
+                <i data-lucide="navigation" class="w-3 h-3 shrink-0"></i>
                 <span>${t('mosques_directions')}</span>
             </button>
         </div>
@@ -7023,7 +6994,7 @@ function renderFastingKazaSection() {
 
     if (remEl) {
         remEl.textContent = data.remaining;
-        remEl.className = `min-w-[58px] text-center font-mono font-extrabold text-2xl sm:text-3xl ${
+        remEl.className = `min-w-[44px] text-center font-mono font-extrabold text-xl sm:text-2xl ${
             data.remaining > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
         }`;
     }
@@ -7031,15 +7002,15 @@ function renderFastingKazaSection() {
     if (badgeEl) {
         badgeEl.textContent = data.remaining > 0 ? t('fasting_debt_badge', { count: data.remaining }) : t('kaza_no_debt');
         badgeEl.className = data.remaining > 0
-            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
-            : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25';
+            ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
+            : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25';
     }
 
     if (decBtn) {
         decBtn.disabled = data.remaining === 0;
         decBtn.className = data.remaining > 0
-            ? 'px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95 bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 cursor-pointer'
-            : 'px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed';
+            ? 'px-3 py-1.5 rounded-lg font-bold text-xs transition flex items-center gap-1 active:scale-95 bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg font-bold text-xs transition flex items-center gap-1 bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed';
     }
 
     if (statRemEl) statRemEl.textContent = t('fasting_days_n', { count: data.remaining });
@@ -7457,21 +7428,21 @@ function renderReligiousDaysSection() {
             : 'border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80';
 
         return `
-            <div class="p-3.5 sm:p-4 rounded-2xl ${cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
-                <div class="space-y-1 min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHtmlSafe(item.title)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
+            <div class="p-2.5 sm:p-3 rounded-xl ${cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 transition">
+                <div class="space-y-0.5 min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">${escapeHtmlSafe(item.title)}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
                             ${escapeHtmlSafe(item.category)}
                         </span>
                     </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-300">
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300">
                         ${escapeHtmlSafe(item.formattedGregorian)} <span class="text-slate-400">•</span> <span class="text-emerald-600 dark:text-emerald-400 font-medium">${escapeHtmlSafe(item.hijri)}</span>
                         ${item.note ? `<span class="text-slate-400"> • </span><span class="text-amber-600 dark:text-amber-400 font-medium">${escapeHtmlSafe(item.note)}</span>` : ''}
                     </p>
                 </div>
 
-                <span class="self-start sm:self-center shrink-0 px-3 py-1 rounded-full font-mono text-xs font-bold ${badgeClass}">
+                <span class="self-start sm:self-center shrink-0 px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${badgeClass}">
                     ${badgeText}
                 </span>
             </div>
