@@ -4,14 +4,15 @@
  * - İnternet olmadığında çevrimdışı (Offline Cache) çalışmaya devam eder.
  */
 
-const CACHE_NAME = 'bakvakitgeldi-pwa-v44';
+const CACHE_NAME = 'bakvakitgeldi-pwa-v45';
 const CORE_ASSETS = [
     './',
     './index.html',
     './gizlilik.html',
-    './style.css?v=44',
-    './app.js?v=44',
-    './manifest.json?v=44',
+    './style.css?v=45',
+    './i18n.js?v=45',
+    './app.js?v=45',
+    './manifest.json?v=45',
     './logo.png?v=2',
     './icons/icon-96x96.png',
     './icons/icon-192x192.png',
@@ -22,14 +23,49 @@ const CORE_ASSETS = [
 
 let swPrayerSchedule = null;
 
-const SW_VAKIT_META = [
-    { key: 'imsak', label: 'İmsak (Sabah)', notifTitle: 'Sabah Namazı Vakti Girdi' },
-    { key: 'gunes', label: 'Güneş', notifTitle: 'Güneş Doğdu (Sabah Vakti Çıktı)' },
-    { key: 'ogle', label: 'Öğle', notifTitle: 'Öğle Namazı Vakti Girdi' },
-    { key: 'ikindi', label: 'İkindi', notifTitle: 'İkindi Namazı Vakti Girdi' },
-    { key: 'aksam', label: 'Akşam', notifTitle: 'Akşam Namazı Vakti Girdi' },
-    { key: 'yatsi', label: 'Yatsı', notifTitle: 'Yatsı Namazı Vakti Girdi' }
-];
+const SW_VAKIT_I18N = {
+    tr: {
+        imsak: { emoji: '🌙', name: 'İmsak (Sabah)', title: 'Sabah Namazı Vakti Girdi', subtitle: 'Seher vaktiniz mübarek, namazınız kabul olsun' },
+        gunes: { emoji: '☀️', name: 'Güneş', title: 'Güneş Doğdu', subtitle: 'Hayırlı ve bereketli bir gün dileriz' },
+        ogle: { emoji: '🕌', name: 'Öğle', title: 'Öğle Namazı Vakti Girdi', subtitle: 'Huzurlu vakitler dileriz' },
+        ikindi: { emoji: '🕌', name: 'İkindi', title: 'İkindi Namazı Vakti Girdi', subtitle: 'Huzurlu vakitler dileriz' },
+        aksam: { emoji: '🌙', name: 'Akşam', title: 'Akşam Namazı Vakti Girdi', subtitle: 'Hayırlı akşamlar ve huzurlu ibadetler' },
+        yatsi: { emoji: '🌙', name: 'Yatsı', title: 'Yatsı Namazı Vakti Girdi', subtitle: 'Geceniz nurlu, duanız makbul olsun' }
+    },
+    en: {
+        imsak: { emoji: '🌙', name: 'Fajr', title: 'Fajr Prayer Time Has Arrived', subtitle: 'May your dawn prayer be blessed and accepted' },
+        gunes: { emoji: '☀️', name: 'Sunrise', title: 'Sunrise', subtitle: 'Wishing you a blessed and peaceful day' },
+        ogle: { emoji: '🕌', name: 'Dhuhr', title: 'Dhuhr Prayer Time Has Arrived', subtitle: 'Wishing you peaceful prayer times' },
+        ikindi: { emoji: '🕌', name: 'Asr', title: 'Asr Prayer Time Has Arrived', subtitle: 'Wishing you peaceful prayer times' },
+        aksam: { emoji: '🌙', name: 'Maghrib', title: 'Maghrib Prayer Time Has Arrived', subtitle: 'Wishing you a blessed evening and prayer' },
+        yatsi: { emoji: '🌙', name: 'Isha', title: 'Isha Prayer Time Has Arrived', subtitle: 'May your night be serene and your prayers accepted' }
+    },
+    de: {
+        imsak: { emoji: '🌙', name: 'Fadschr', title: 'Fadschr-Gebetszeit hat begonnen', subtitle: 'Möge Ihr Morgengebet gesegnet und angenommen werden' },
+        gunes: { emoji: '☀️', name: 'Sonnenaufgang', title: 'Sonnenaufgang', subtitle: 'Wir wünschen Ihnen einen gesegneten Tag' },
+        ogle: { emoji: '🕌', name: 'Dhuhr', title: 'Dhuhr-Gebetszeit hat begonnen', subtitle: 'Gesegnete und friedvolle Gebetszeit' },
+        ikindi: { emoji: '🕌', name: 'Asr', title: 'Asr-Gebetszeit hat begonnen', subtitle: 'Gesegnete und friedvolle Gebetszeit' },
+        aksam: { emoji: '🌙', name: 'Maghrib', title: 'Maghrib-Gebetszeit hat begonnen', subtitle: 'Gesegneten Abend und ruhiges Gebet' },
+        yatsi: { emoji: '🌙', name: 'Ischa', title: 'Ischa-Gebetszeit hat begonnen', subtitle: 'Möge Ihre Nacht friedvoll und Ihr Gebet erhört sein' }
+    },
+    fr: {
+        imsak: { emoji: '🌙', name: 'Fajr', title: "L'heure du Fajr est arrivée", subtitle: 'Que votre prière de l’aube soit bénie et acceptée' },
+        gunes: { emoji: '☀️', name: 'Lever du soleil', title: 'Lever du soleil', subtitle: 'Nous vous souhaitons une journée bénie et paisible' },
+        ogle: { emoji: '🕌', name: 'Dhuhr', title: "L'heure du Dhuhr est arrivée", subtitle: 'Nous vous souhaitons une prière paisible' },
+        ikindi: { emoji: '🕌', name: 'Asr', title: "L'heure de l'Asr est arrivée", subtitle: 'Nous vous souhaitons une prière paisible' },
+        aksam: { emoji: '🌙', name: 'Maghrib', title: "L'heure du Maghrib est arrivée", subtitle: 'Bonne soirée et prière sereine' },
+        yatsi: { emoji: '🌙', name: 'Isha', title: "L'heure de l'Isha est arrivée", subtitle: 'Que votre nuit soit paisible et vos prières exaucées' }
+    }
+};
+
+const SW_VAKIT_KEYS = ['imsak', 'gunes', 'ogle', 'ikindi', 'aksam', 'yatsi'];
+
+function formatSwRichBody(lang, meta, timeHM, cityName) {
+    if (lang === 'en') return `${meta.emoji} ${meta.name} time has arrived (${timeHM} • ${cityName}) • ${meta.subtitle} — BakVakitGeldi`;
+    if (lang === 'de') return `${meta.emoji} ${meta.name}-Zeit hat begonnen (${timeHM} • ${cityName}) • ${meta.subtitle} — BakVakitGeldi`;
+    if (lang === 'fr') return `${meta.emoji} L’heure de ${meta.name} est arrivée (${timeHM} • ${cityName}) • ${meta.subtitle} — BakVakitGeldi`;
+    return `${meta.emoji} ${meta.name} vakti girdi (${timeHM} • ${cityName}) • ${meta.subtitle} — BakVakitGeldi`;
+}
 
 function swTimeStrToMinutes(timeStr) {
     if (!timeStr || typeof timeStr !== 'string') return -1;
@@ -47,23 +83,26 @@ function checkSwPrayerSchedule() {
     if (swPrayerSchedule.todayKey !== todayKey) return;
 
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const lang = SW_VAKIT_I18N[swPrayerSchedule.lang] ? swPrayerSchedule.lang : 'tr';
+    const langMap = SW_VAKIT_I18N[lang];
 
-    SW_VAKIT_META.forEach((v) => {
-        const vakitHM = swPrayerSchedule.todayTimings[v.key];
+    SW_VAKIT_KEYS.forEach((vKey) => {
+        const vakitHM = swPrayerSchedule.todayTimings[vKey];
         if (!vakitHM) return;
         const vakitMin = swTimeStrToMinutes(vakitHM);
         if (vakitMin < 0) return;
 
         const diff = nowMinutes - vakitMin;
-        const logKey = `${todayKey}_${swPrayerSchedule.cityId}_${v.key}`;
+        const logKey = `${todayKey}_${swPrayerSchedule.cityId}_${vKey}`;
 
         if (diff >= 0 && diff <= 20 && !swPrayerSchedule.notifiedLog[logKey]) {
             swPrayerSchedule.notifiedLog[logKey] = true;
-            if (self.registration && typeof self.registration.showNotification === 'function') {
-                self.registration.showNotification(`BakVakitGeldi — ${v.notifTitle}`, {
-                    body: `${swPrayerSchedule.cityName} için ${v.label} vakti girdi (${vakitHM}). Haydi namaza!`,
-                    icon: 'logo.png?v=2',
-                    badge: 'logo.png?v=2',
+            const meta = langMap[vKey];
+            if (self.registration && typeof self.registration.showNotification === 'function' && meta) {
+                self.registration.showNotification(`${meta.emoji} BakVakitGeldi • ${meta.title}`, {
+                    body: formatSwRichBody(lang, meta, vakitHM, swPrayerSchedule.cityName),
+                    icon: '/icons/icon-192x192.png',
+                    badge: '/icons/icon-96x96.png',
                     tag: `bakvakitgeldi-ezan-${logKey}`,
                     renotify: true,
                     vibrate: [200, 100, 200]

@@ -6,6 +6,26 @@
  * - Şifresiz / Üyeliksiz Otomatik Bulut Yedekleme (Deterministik Cihaz UUID + Firestore REST / Cloud Sync + IndexedDB)
  */
 
+const I18N = (typeof window !== 'undefined' && window.BakVakitI18n) || {
+    SUPPORTED_LANGS: ['tr', 'en', 'de', 'fr'],
+    LANG_LOCALES: { tr: 'tr-TR', en: 'en-US', de: 'de-DE', fr: 'fr-FR' },
+    detectInitialLanguage: () => 'tr',
+    getLang: () => 'tr',
+    setLang: () => 'tr',
+    getLocale: () => 'tr-TR',
+    t: (k) => k,
+    getVakitRichMeta: (k) => ({ emoji: '🕌', name: k, title: k, subtitle: 'BakVakitGeldi' }),
+    applyStaticI18n: () => {}
+};
+
+function t(key, vars) {
+    return I18N.t(key, vars);
+}
+
+function getAppLocale() {
+    return I18N.getLocale();
+}
+
 const STORAGE_KEYS = {
     DAILY_RECORDS: 'nurvakit_daily_records_v1',
     KAZA_COUNTS: 'nurvakit_kaza_counts_v1',
@@ -27,7 +47,8 @@ const STORAGE_KEYS = {
     LOCATION_PROMPT_DONE: 'bakvakitgeldi_location_prompt_done_v1',
     KAZA_ORUCU: 'bakvakitgeldi_kaza_orucu_v1',
     IMSAKIYE_CACHE: 'bakvakitgeldi_imsakiye_cache_v1',
-    MOSQUES_CACHE: 'bakvakitgeldi_mosques_cache_v1'
+    MOSQUES_CACHE: 'bakvakitgeldi_mosques_cache_v1',
+    LANG: 'bakvakitgeldi_lang_v1'
 };
 
 // Firebase Firestore Bulut Yapılandırması (Varsayılan 공용 Firestore REST & Çok Katmanlı Bulut Yedekleme)
@@ -262,6 +283,7 @@ function getFallbackTimings(cityId) {
 
 // Uygulama Durumu (State)
 const state = {
+    lang: 'tr',
     deviceUuid: '',
     selectedDate: toDateKey(new Date()),
     selectedCity: 'Istanbul',
@@ -447,15 +469,15 @@ function updateCloudStatusUI(status, customMessage = null) {
     const subtextEl = document.getElementById('cloudCardSubtext');
 
     if (status === 'syncing') {
-        if (textEl) textEl.textContent = 'Yedekleniyor...';
-        if (subtextEl) subtextEl.textContent = 'Verileriniz buluta kaydediliyor...';
+        if (textEl) textEl.textContent = t('cloud_syncing');
+        if (subtextEl) subtextEl.textContent = t('cloud_syncing');
     } else if (status === 'synced') {
-        if (textEl) textEl.textContent = 'Bulut Senkronize ✓';
+        if (textEl) textEl.textContent = t('cloud_synced');
         if (subtextEl) {
-            subtextEl.textContent = customMessage || `Otomatik yedeklendi (${new Date().toLocaleTimeString('tr-TR')})`;
+            subtextEl.textContent = customMessage || `${t('cloud_synced')} (${new Date().toLocaleTimeString(getAppLocale())})`;
         }
     } else {
-        if (textEl) textEl.textContent = 'Bulut Aktif';
+        if (textEl) textEl.textContent = t('cloud_active');
     }
 }
 
@@ -702,11 +724,13 @@ function renderQiblaCompassUI(forceTextUpdate = false) {
     if (headingValEl) headingValEl.textContent = `${roundedHeading}°`;
     if (diffValEl) {
         diffValEl.textContent = absDiff <= 5
-            ? 'Tam Hizada!'
+            ? '✓ 0°'
             : `${diff > 0 ? '+' : ''}${Math.round(diff)}°`;
     }
     if (locInfoEl) {
-        locInfoEl.textContent = `${state.qibla.sourceName} konumuna göre Kıble açısı: ${Math.round(qiblaDeg)}°`;
+        locInfoEl.textContent = absDiff <= 5 && compassFilterState.hasReading
+            ? t('qibla_status_aligned')
+            : t('qibla_loc_info_city', { city: state.qibla.sourceName, angle: Math.round(qiblaDeg) });
     }
 
     if (outerRingEl && alignedBadgeEl) {
@@ -785,7 +809,7 @@ function handleOrientationEvent(event) {
     }
     const btnText = document.getElementById('enableCompassBtnText');
     if (btnText) {
-        btnText.textContent = 'Sensör Aktif ✓';
+        btnText.textContent = `${t('qibla_sensor_active')} ✓`;
     }
 }
 
@@ -1121,7 +1145,7 @@ function applyResolvedLocationToApp(resolvedCity, district, lat, lng, fromModal 
     const headerLocateBtn = document.getElementById('headerLocateBtn');
     if (fromModal && allowBtn && allowBtnText) {
         allowBtn.disabled = false;
-        allowBtnText.textContent = 'Evet, Konumumu Bul';
+        allowBtnText.textContent = t('loc_modal_allow');
     }
     if (headerLocateBtn) {
         headerLocateBtn.classList.remove('animate-pulse');
@@ -1129,8 +1153,8 @@ function applyResolvedLocationToApp(resolvedCity, district, lat, lng, fromModal 
     closeLocationPromptModal();
 
     showToast(
-        `Konumunuz Bulundu: ${displayLabel} ✓`,
-        `${resolvedCity.name} için Diyanet namaz vakitleri ve kıble yönü (${state.qibla.qiblaAngle}°) güncellendi.`,
+        t('toast_loc_found_title', { label: displayLabel }),
+        t('toast_loc_found_body', { city: resolvedCity.name, angle: state.qibla.qiblaAngle }),
         'emerald'
     );
     trackVercelEvent('Location_AutoDetect', { city: resolvedCity.id, source: `${fromModal ? 'modal' : 'header'}_${source}` });
@@ -1163,13 +1187,13 @@ function detectCityByGeolocation(fromModal = false) {
 
     if (fromModal && allowBtn && allowBtnText) {
         allowBtn.disabled = true;
-        allowBtnText.textContent = 'Konumunuz Bulunuyor...';
+        allowBtnText.textContent = t('loc_modal_finding');
     }
     if (headerLocateBtn) {
         headerLocateBtn.classList.add('animate-pulse');
     }
     if (!fromModal) {
-        showToast('Konum Alınıyor...', 'Bulunduğunuz şehre göre vakitler ve kıble yönü ayarlanıyor.', 'emerald');
+        showToast(t('loc_modal_finding'), t('loc_modal_desc'), 'emerald');
     }
 
     navigator.geolocation.getCurrentPosition(
@@ -1185,7 +1209,7 @@ function detectCityByGeolocation(fromModal = false) {
 
             if (fromModal && allowBtn && allowBtnText) {
                 allowBtn.disabled = false;
-                allowBtnText.textContent = 'Evet, Konumumu Bul';
+                allowBtnText.textContent = t('loc_modal_allow');
             }
             if (headerLocateBtn) {
                 headerLocateBtn.classList.remove('animate-pulse');
@@ -1193,8 +1217,8 @@ function detectCityByGeolocation(fromModal = false) {
             closeLocationPromptModal();
 
             showToast(
-                'Konum İzni Verilmedi',
-                'Varsayılan şehirle devam ediliyor; istediğiniz zaman üst menüden şehrinizi seçebilirsiniz.',
+                t('toast_loc_denied_title'),
+                t('toast_loc_denied_body'),
                 'amber'
             );
         },
@@ -1393,9 +1417,11 @@ function requestBrowserNotificationPermission() {
     });
 }
 
-function sendEzanNotification(title, bodyText, forceSound = false) {
+function sendEzanNotification(title, bodyText, forceSound = false, richOptions = {}) {
     playGentleNotificationChime(forceSound);
-    showToast(title, bodyText, 'emerald');
+    const richMeta = richOptions && richOptions.vakitKey ? I18N.getVakitRichMeta(richOptions.vakitKey) : null;
+    const displayTitle = richMeta ? `${richMeta.emoji} ${richMeta.title}` : title;
+    showToast(displayTitle, bodyText, 'emerald');
 
     try {
         navigator.vibrate?.([180, 90, 180]);
@@ -1407,12 +1433,14 @@ function sendEzanNotification(title, bodyText, forceSound = false) {
         return;
     }
 
-    const notifTitle = `BakVakitGeldi — ${title}`;
+    const notifTitle = richMeta
+        ? `${richMeta.emoji} BakVakitGeldi • ${richMeta.title}`
+        : `BakVakitGeldi • ${title}`;
     const notifOptions = {
         body: bodyText,
-        icon: 'logo.png?v=2',
-        badge: 'logo.png?v=2',
-        tag: `bakvakitgeldi-ezan-${Date.now()}`,
+        icon: '/icons/icon-192x192.png',
+        badge: '/icons/icon-96x96.png',
+        tag: `bakvakitgeldi-ezan-${(richOptions && richOptions.tagSuffix) || Date.now()}`,
         renotify: true,
         requireInteraction: false,
         vibrate: [200, 100, 200]
@@ -1485,6 +1513,7 @@ function syncNotificationScheduleWithSW() {
         notificationsEnabled: Boolean(state.notificationsEnabled),
         cityId: state.selectedCity,
         cityName: getCityById(state.selectedCity).name,
+        lang: state.lang || 'tr',
         todayKey: toDateKey(new Date()),
         todayTimings: state.todayTimings,
         notifiedLog: state.notifiedLog || {}
@@ -1612,8 +1641,8 @@ async function toggleNotifications() {
         scheduleNextExactVakitTimer();
         syncNotificationScheduleWithSW();
         sendEzanNotification(
-            'Ezan Bildirimleri Aktif!',
-            `${getCityById(state.selectedCity).name} için ezan vakitleri girdiğinde bildirim alacaksınız.`
+            `🕌 ${t('toast_notif_active_title')}`,
+            t('toast_notif_active_body', { city: getCityById(state.selectedCity).name })
         );
     } else {
         state.notificationsEnabled = false;
@@ -1643,38 +1672,38 @@ function renderNotificationUI() {
     if (isEffectivelyActive) {
         dot?.classList.remove('hidden');
         if (cardBtn) {
-            cardBtn.textContent = 'Bildirim: Açık ✓';
+            cardBtn.textContent = t('notif_btn_on');
             cardBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shrink-0';
         }
         if (subtext) {
-            subtext.textContent = `${cityObj.name} vakitleri için ezan bildirimleri ve arka plan kontrolü aktif.`;
+            subtext.textContent = t('notif_card_sub_on', { city: cityObj.name });
         }
     } else if (state.notificationsEnabled && hasBrowserSupport && Notification.permission !== 'granted') {
         dot?.classList.add('hidden');
         if (cardBtn) {
-            cardBtn.textContent = 'İzni Etkinleştir';
+            cardBtn.textContent = t('notif_btn_enable_perm');
             cardBtn.className = 'px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition shrink-0';
         }
         if (subtext) {
-            subtext.textContent = 'Ezan vakitlerinde bildirim gelebilmesi için tarayıcı bildirim iznini onaylayın.';
+            subtext.textContent = t('notif_card_sub_perm');
         }
     } else {
         dot?.classList.add('hidden');
         if (cardBtn) {
-            cardBtn.textContent = 'Bildirimleri Aç';
+            cardBtn.textContent = t('notif_btn_open');
             cardBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition shrink-0';
         }
         if (subtext) {
-            subtext.textContent = 'Vakit girdiğinde bildirim ve zarif ses uyarısı alın.';
+            subtext.textContent = t('notif_card_sub_off');
         }
     }
 
     if (soundBtn && soundText) {
         if (state.soundEnabled) {
-            soundText.textContent = 'Ses: Açık';
+            soundText.textContent = t('sound_on');
             soundBtn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-semibold flex items-center gap-1.5 transition';
         } else {
-            soundText.textContent = 'Ses: Kapalı';
+            soundText.textContent = t('sound_off');
             soundBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition';
         }
     }
@@ -1708,9 +1737,18 @@ function checkPrayerTimeNotificationTrigger(now) {
             } catch (e) {
                 // ignore
             }
+            const meta = I18N.getVakitRichMeta(v.key);
             sendEzanNotification(
-                v.notifTitle,
-                `${cityObj.name} için ${v.label} vakti girdi (${vakitHM}). Haydi namaza!`
+                meta.title,
+                t('toast_notif_brand_body', {
+                    emoji: meta.emoji,
+                    name: meta.name,
+                    time: vakitHM,
+                    city: cityObj.name,
+                    sub: meta.subtitle
+                }),
+                false,
+                { vakitKey: v.key, tagSuffix: logKey }
             );
             syncNotificationScheduleWithSW();
         }
@@ -1956,19 +1994,19 @@ function renderApiStatusBadge() {
     if (state.apiStatus === 'loading') {
         badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
-        text.textContent = `${cityObj.name} vakitleri güncelleniyor...`;
+        text.textContent = `${cityObj.name} • ${t('api_loading')}`;
     } else if (state.apiStatus === 'live') {
         badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        text.textContent = `${cityObj.name} • Resmi Diyanet Vakitleri`;
+        text.textContent = `${cityObj.name} • ${t('api_live')}`;
     } else if (state.apiStatus === 'cached') {
         badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20';
         dot.className = 'w-2 h-2 rounded-full bg-teal-500';
-        text.textContent = `${cityObj.name} • Kayıtlı Vakitler (Çevrimdışı)`;
+        text.textContent = `${cityObj.name} • ${t('api_cached')}`;
     } else {
         badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
         dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        text.textContent = `${cityObj.name} • Çevrimdışı Yedek Mod`;
+        text.textContent = `${cityObj.name} • ${t('api_offline')}`;
     }
 }
 
@@ -1987,65 +2025,65 @@ function updateLiveClockAndCountdown() {
     // Ezan vakti girdi mi kontrol et
     checkPrayerTimeNotificationTrigger(now);
 
-    const t = state.todayTimings;
-    if (!t) return;
+    const timings = state.todayTimings;
+    if (!timings) return;
 
     const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
     const schedule = [
         {
             key: 'imsak',
-            name: 'Sabah (İmsak) Vakti',
-            nextLabel: 'Güneşin Doğuşuna Kalan Süre',
+            name: t('vakit_now_imsak'),
+            nextLabel: t('next_label_gunes'),
             prayerId: 'sabah',
-            hint: 'Sabah namazı vakti devam ediyor.',
-            sec: timeStrToMinutes(t.imsak) * 60,
-            timeStr: t.imsak
+            hint: t('hint_imsak'),
+            sec: timeStrToMinutes(timings.imsak) * 60,
+            timeStr: timings.imsak
         },
         {
             key: 'gunes',
-            name: 'Güneş / Kuşluk Vakti',
-            nextLabel: 'Öğle Vaktine Kalan Süre',
+            name: t('vakit_now_gunes'),
+            nextLabel: t('next_label_ogle'),
             prayerId: null,
-            hint: 'Güneş doğdu, öğle namazı bekleniyor.',
-            sec: timeStrToMinutes(t.gunes) * 60,
-            timeStr: t.gunes
+            hint: t('hint_gunes'),
+            sec: timeStrToMinutes(timings.gunes) * 60,
+            timeStr: timings.gunes
         },
         {
             key: 'ogle',
-            name: 'Öğle Vakti',
-            nextLabel: 'İkindi Vaktine Kalan Süre',
+            name: t('vakit_now_ogle'),
+            nextLabel: t('next_label_ikindi'),
             prayerId: 'ogle',
-            hint: 'Öğle namazını eda edebilirsiniz.',
-            sec: timeStrToMinutes(t.ogle) * 60,
-            timeStr: t.ogle
+            hint: t('hint_ogle'),
+            sec: timeStrToMinutes(timings.ogle) * 60,
+            timeStr: timings.ogle
         },
         {
             key: 'ikindi',
-            name: 'İkindi Vakti',
-            nextLabel: 'Akşam Vaktine Kalan Süre',
+            name: t('vakit_now_ikindi'),
+            nextLabel: t('next_label_aksam'),
             prayerId: 'ikindi',
-            hint: 'İkindi namazını eda edebilirsiniz.',
-            sec: timeStrToMinutes(t.ikindi) * 60,
-            timeStr: t.ikindi
+            hint: t('hint_ikindi'),
+            sec: timeStrToMinutes(timings.ikindi) * 60,
+            timeStr: timings.ikindi
         },
         {
             key: 'aksam',
-            name: 'Akşam Vakti',
-            nextLabel: 'Yatsı Vaktine Kalan Süre',
+            name: t('vakit_now_aksam'),
+            nextLabel: t('next_label_yatsi'),
             prayerId: 'aksam',
-            hint: 'Akşam namazını eda edebilirsiniz.',
-            sec: timeStrToMinutes(t.aksam) * 60,
-            timeStr: t.aksam
+            hint: t('hint_aksam'),
+            sec: timeStrToMinutes(timings.aksam) * 60,
+            timeStr: timings.aksam
         },
         {
             key: 'yatsi',
-            name: 'Yatsı Vakti',
-            nextLabel: 'İmsak Vaktine Kalan Süre',
+            name: t('vakit_now_yatsi'),
+            nextLabel: t('next_label_imsak'),
             prayerId: 'yatsi',
-            hint: 'Yatsı ve Vitir namazını eda edebilirsiniz.',
-            sec: timeStrToMinutes(t.yatsi) * 60,
-            timeStr: t.yatsi
+            hint: t('hint_yatsi'),
+            sec: timeStrToMinutes(timings.yatsi) * 60,
+            timeStr: timings.yatsi
         }
     ];
 
@@ -2063,14 +2101,14 @@ function updateLiveClockAndCountdown() {
     if (currentIdx === -1) {
         currentItem = {
             ...schedule[5],
-            windowStr: `${t.yatsi} - ${t.imsak}`
+            windowStr: `${timings.yatsi} - ${timings.imsak}`
         };
         startSec = schedule[5].sec - 86400;
         endSec = schedule[0].sec;
     } else if (currentIdx === 5) {
         currentItem = {
             ...schedule[5],
-            windowStr: `${t.yatsi} - ${t.imsak}`
+            windowStr: `${timings.yatsi} - ${timings.imsak}`
         };
         startSec = schedule[5].sec;
         endSec = schedule[0].sec + 86400;
@@ -2096,7 +2134,7 @@ function updateLiveClockAndCountdown() {
     document.getElementById('currentVakitHint').textContent = currentItem.hint;
     document.getElementById('nextVakitLabel').textContent = currentItem.nextLabel;
     document.getElementById('countdownDisplay').textContent =
-        `${String(remHours).padStart(2, '0')} sa ${String(remMinutes).padStart(2, '0')} dk ${String(remSeconds).padStart(2, '0')} sn`;
+        `${String(remHours).padStart(2, '0')} ${t('unit_hr')} ${String(remMinutes).padStart(2, '0')} ${t('unit_min')} ${String(remSeconds).padStart(2, '0')} ${t('unit_sec')}`;
     document.getElementById('vakitTimeProgress').style.width = `${elapsedPercent}%`;
 
     updateImsakiyeCountdown();
@@ -2138,7 +2176,7 @@ function renderSixTimingsGrid() {
             <span class="text-[11px] font-semibold uppercase tracking-wide ${
                 isActive ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
             }">
-                ${v.label}
+                ${t(`vakit_${v.key}`)}
             </span>
             <span class="font-mono text-sm sm:text-base font-bold mt-0.5">
                 ${timeVal}
@@ -2273,7 +2311,7 @@ function renderCalendarSection() {
     const todayKey = toDateKey(new Date());
     const selectedDateObj = parseDateKey(state.selectedDate);
 
-    const formatter = new Intl.DateTimeFormat('tr-TR', {
+    const formatter = new Intl.DateTimeFormat(getAppLocale(), {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -2293,19 +2331,19 @@ function renderCalendarSection() {
     const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
     if (diffDays === 0) {
-        badge.textContent = 'Bugün';
+        badge.textContent = t('badge_today');
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-md mb-1';
         todayBtn.classList.add('hidden');
     } else if (diffDays === -1) {
-        badge.textContent = 'Dün';
+        badge.textContent = t('badge_yesterday');
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-md mb-1';
         todayBtn.classList.remove('hidden');
     } else if (diffDays < -1) {
-        badge.textContent = `${Math.abs(diffDays)} Gün Önce (Geçmiş Kayıt)`;
+        badge.textContent = t('badge_days_ago', { count: Math.abs(diffDays) });
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-md mb-1';
         todayBtn.classList.remove('hidden');
     } else {
-        badge.textContent = `${diffDays} Gün Sonra`;
+        badge.textContent = t('badge_days_later', { count: diffDays });
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-0.5 rounded-md mb-1';
         todayBtn.classList.remove('hidden');
     }
@@ -2313,7 +2351,7 @@ function renderCalendarSection() {
     const weekStrip = document.getElementById('weekStrip');
     weekStrip.innerHTML = '';
 
-    const shortDayFormatter = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' });
+    const shortDayFormatter = new Intl.DateTimeFormat(getAppLocale(), { weekday: 'short' });
 
     for (let i = -5; i <= 1; i++) {
         const d = new Date(selectedDateObj);
@@ -2344,7 +2382,7 @@ function renderCalendarSection() {
 
         btn.innerHTML = `
             <span class="text-[11px] font-medium ${isSelected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'}">
-                ${isToday ? 'Bugün' : shortDayFormatter.format(d)}
+                ${isToday ? t('badge_today') : shortDayFormatter.format(d)}
             </span>
             <span class="text-sm sm:text-base font-bold mt-0.5">${d.getDate()}</span>
             ${dotsHtml}
@@ -2383,8 +2421,10 @@ function renderPrayerList(changedPrayerId = null) {
 
         const mainTime = timings[prayer.vakitKey] || '--:--';
         const timeBadgeText = prayer.id === 'sabah'
-            ? `${timings.imsak} • Güneş ${timings.gunes}`
+            ? `${timings.imsak} • ${t('vakit_gunes')} ${timings.gunes}`
             : mainTime;
+        const prayerNameLoc = t(`prayer_${prayer.id}_name`);
+        const prayerSubLoc = t(`prayer_${prayer.id}_sub`);
 
         const card = document.createElement('div');
         card.className = `group relative rounded-2xl p-4 sm:p-5 border transition-all duration-200 ${
@@ -2423,7 +2463,7 @@ function renderPrayerList(changedPrayerId = null) {
                                     ? 'text-rose-950 dark:text-rose-200'
                                     : 'text-slate-900 dark:text-white'
                             }">
-                                ${prayer.name}
+                                ${prayerNameLoc}
                             </h4>
 
                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-mono text-xs font-bold ${
@@ -2441,7 +2481,7 @@ function renderPrayerList(changedPrayerId = null) {
                                 isCurrentActivePrayer
                                     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
                                         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                        Şu Anki Vakit
+                                        ${t('current_vakit_pill')}
                                     </span>`
                                     : ''
                             }
@@ -2458,15 +2498,15 @@ function renderPrayerList(changedPrayerId = null) {
                                 ${
                                     isExplicitPrayed
                                         ? mode === 'kaza'
-                                            ? '✓ Kaza İle Kılındı'
-                                            : '✓ Kılındı'
+                                            ? t('status_prayed_kaza')
+                                            : t('status_prayed')
                                         : isDefaultPrayed
-                                        ? '✓ Kılındı (Varsayılan)'
+                                        ? t('status_prayed_default')
                                         : isMissed
                                         ? isKazaAdded
-                                            ? '✕ Kılınmadı • Kaza Borcuna Eklendi (+1)'
-                                            : '✕ Kılınmadı'
-                                        : 'Bekliyor'
+                                            ? t('status_missed_kaza')
+                                            : t('status_missed')
+                                        : t('status_waiting')
                                 }
                             </span>
                         </div>
@@ -2477,7 +2517,7 @@ function renderPrayerList(changedPrayerId = null) {
                                 ? 'text-rose-700/80 dark:text-rose-300/75'
                                 : 'text-slate-500 dark:text-slate-400'
                         }">
-                            ${prayer.subtitle}
+                            ${prayerSubLoc}
                         </p>
                     </div>
                 </div>
@@ -2487,13 +2527,13 @@ function renderPrayerList(changedPrayerId = null) {
                         isExplicitPrayed
                             ? `
                         <button type="button" data-mode-toggle="${prayer.id}"
-                            title="Vaktinde (Eda) veya Kaza olarak değiştir"
+                            title="${t('mode_eda_lbl')} / ${t('mode_kaza_lbl')}"
                             class="px-3 py-2 rounded-xl text-xs font-semibold border transition ${
                                 mode === 'kaza'
                                     ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
                                     : 'bg-white/70 dark:bg-slate-900/60 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-white'
                             }">
-                            ${mode === 'kaza' ? 'Kaza Kılındı' : 'Vaktinde (Eda)'}
+                            ${mode === 'kaza' ? t('mode_kaza_lbl') : t('mode_eda_lbl')}
                         </button>
                     `
                             : ''
@@ -2512,7 +2552,7 @@ function renderPrayerList(changedPrayerId = null) {
                                 : 'bg-slate-100 hover:bg-emerald-500 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-500 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
                         <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-                        <span>Kıldım</span>
+                        <span>${t('btn_prayed')}</span>
                     </button>
 
                     <!-- KILMADIM BUTONU (Belirgin Kırmızı) -->
@@ -2526,7 +2566,7 @@ function renderPrayerList(changedPrayerId = null) {
                                 : 'bg-slate-100 hover:bg-rose-600 hover:text-white dark:bg-slate-800 dark:hover:bg-rose-600 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
                         <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
-                        <span>Kılmadım</span>
+                        <span>${t('btn_missed')}</span>
                     </button>
                 </div>
             </div>
@@ -2556,22 +2596,28 @@ function renderKazaSection() {
     KAZA_TYPES.forEach((item) => {
         const count = state.kazaCounts[item.id] || 0;
         totalKaza += count;
+        const kazaTitle = t(`kaza_${item.id}_name`);
+        const kazaDetail = item.id === 'sabah'
+            ? t('kaza_detail_2')
+            : item.id === 'aksam'
+            ? t('kaza_detail_3')
+            : t('kaza_detail_4');
 
         const row = document.createElement('div');
         row.className = 'py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         row.innerHTML = `
             <div class="space-y-0.5">
                 <div class="flex items-center gap-2">
-                    <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${item.name}</h4>
+                    <h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${kazaTitle}</h4>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         count > 0
                             ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
                             : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
                     }">
-                        ${count > 0 ? `${count} Vakit Borç` : 'Borç Yok ✓'}
+                        ${count > 0 ? t('kaza_debt_n', { count }) : t('kaza_no_debt')}
                     </span>
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">${item.detail}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${kazaDetail}</p>
             </div>
 
             <div class="flex items-center justify-between sm:justify-end gap-2">
@@ -2582,9 +2628,9 @@ function renderKazaSection() {
                             ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm shadow-emerald-500/25 cursor-pointer'
                             : 'bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed'
                     }"
-                    title="1 Kaza Kılındı (Borçtan Düş)">
+                    title="${t('kaza_prayed_minus1')}">
                     <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-                    <span>Kaza Kılındı (-1)</span>
+                    <span>${t('kaza_prayed_minus1')}</span>
                 </button>
 
                 <span class="min-w-[52px] text-center font-mono font-extrabold text-lg sm:text-xl ${
@@ -2595,8 +2641,8 @@ function renderKazaSection() {
 
                 <button type="button" data-kaza-action="inc" data-kaza-id="${item.id}"
                     class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-500/15 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-500/20 dark:hover:text-rose-400 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-xs sm:text-sm transition flex items-center justify-center active:scale-95"
-                    title="1 Kaza Borcu Ekle">
-                    +1 Ekle
+                    title="${t('kaza_add_plus1')}">
+                    ${t('kaza_add_plus1')}
                 </button>
             </div>
         `;
@@ -2611,7 +2657,7 @@ function renderKazaSection() {
             : 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
     }
     const statTotalKazaEl = document.getElementById('statTotalKaza');
-    if (statTotalKazaEl) statTotalKazaEl.textContent = `${totalKaza} Vakit`;
+    if (statTotalKazaEl) statTotalKazaEl.textContent = t('stat_unit_vakit', { count: totalKaza });
 
     if (window.lucide) {
         window.lucide.createIcons();
@@ -2666,10 +2712,10 @@ function renderStats() {
         checkDate.setDate(checkDate.getDate() - 1);
     }
 
-    document.getElementById('statTotalPrayed').textContent = `${totalPrayed} Vakit`;
-    document.getElementById('statPerfectDays').textContent = `${perfectDays} Gün`;
+    document.getElementById('statTotalPrayed').textContent = t('stat_unit_vakit', { count: totalPrayed });
+    document.getElementById('statPerfectDays').textContent = t('stat_unit_day', { count: perfectDays });
     document.getElementById('statWeeklyRate').textContent = `%${weeklyRate}`;
-    document.getElementById('streakCount').textContent = `${streak} Gün Seri`;
+    document.getElementById('streakCount').textContent = t('streak_days', { count: streak });
 }
 
 // Tarih Değiştirme
@@ -2782,7 +2828,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=31', { updateViaCache: 'none' })
+            .register('./sw.js?v=45', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -3176,8 +3222,8 @@ function playCurrentTrackFromIndex(item) {
                 if (surahAudioState.activeId === item.id && surahAudioState.status === 'loading') {
                     surahAudioState.status = 'error';
                     surahAudioState.errorMessage = item.isLocalAudio
-                        ? `Ses dosyası bulunamadı veya oynatılamadı (${trackUrl}).`
-                        : 'Ses kaydı yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+                        ? t('audio_err_local', { url: trackUrl })
+                        : t('audio_err_cdn');
                     syncSurahAudioUI();
                     showToast('Ses Dosyası Yüklenemedi', `${item.title} ses akışı başlatılamadı.`, 'amber');
                 }
@@ -3256,22 +3302,22 @@ function syncSurahAudioUI() {
             const isCompact = btn.getAttribute('data-compact') === '1';
 
             if (isLoading) {
-                btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin shrink-0"></span><span>${isCompact ? 'Yükleniyor' : 'Yükleniyor...'}</span>`;
+                btn.innerHTML = `<span class="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin shrink-0"></span><span>${isCompact ? t('audio_loading') : t('audio_loading_long')}</span>`;
                 btn.className = isCompact
                     ? 'px-2.5 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
             } else if (isPlaying) {
-                btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>Duraklat</span>`;
+                btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>${t('audio_pause')}</span>`;
                 btn.className = isCompact
                     ? 'px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
             } else if (isPaused) {
-                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>Devam Et</span>`;
+                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current shrink-0"></i><span>${t('audio_resume')}</span>`;
                 btn.className = isCompact
                     ? 'px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
                     : 'px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer';
             } else {
-                const defaultLabel = (isCompact || item.type === 'dua') ? 'Dinle' : 'Dinle (Hafız)';
+                const defaultLabel = (isCompact || item.type === 'dua') ? t('audio_listen') : t('audio_listen_reciter');
                 btn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0"></i><span>${defaultLabel}</span>`;
                 btn.className = isCompact
                     ? 'px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer'
@@ -3302,9 +3348,9 @@ function syncSurahAudioUI() {
             if (timeEl) {
                 const durStr = dur > 0 ? formatAudioSeconds(dur) : '--:--';
                 if (surahAudioState.status === 'loading') {
-                    timeEl.textContent = 'Ses yükleniyor...';
+                    timeEl.textContent = t('audio_loading_bar');
                 } else if (surahAudioState.status === 'paused') {
-                    timeEl.textContent = `Duraklatıldı • ${formatAudioSeconds(cur)} / ${durStr}`;
+                    timeEl.textContent = `${t('audio_paused_bar')} • ${formatAudioSeconds(cur)} / ${durStr}`;
                 } else {
                     timeEl.textContent = `${formatAudioSeconds(cur)} / ${durStr}`;
                 }
@@ -3391,11 +3437,11 @@ if (surahAudioEl) {
             const failedTrack = surahAudioState.tracks[surahAudioState.trackIndex] || '';
             surahAudioState.status = 'error';
             surahAudioState.errorMessage = activeItem?.isLocalAudio
-                ? `Ses dosyası bulunamadı veya yüklenemedi (${failedTrack}).`
-                : 'Ses dosyası yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+                ? t('audio_err_local', { url: failedTrack })
+                : t('audio_err_cdn');
             syncSurahAudioUI();
             if (activeItem) {
-                showToast('Ses Bağlantı Hatası', `${activeItem.title} ses kaydına erişilemedi.`, 'amber');
+                showToast(activeItem.title, surahAudioState.errorMessage, 'amber');
             }
         }
     });
@@ -3423,7 +3469,7 @@ function renderSurahList() {
     if (filtered.length === 0) {
         container.innerHTML = `
             <div class="p-8 text-center text-slate-400 dark:text-slate-500 text-xs sm:text-sm">
-                Aramanızla eşleşen bir sure veya dua bulunamadı.
+                ${t('surah_empty')}
             </div>
         `;
         return;
@@ -3433,7 +3479,7 @@ function renderSurahList() {
         const isExpanded = expandedSurahId === item.id;
         const isSure = item.type === 'sure';
         const hasAudio = getItemAudioTracks(item).length > 0;
-        const reciterCredit = item.audioReciterLabel || 'Hafız: Mishary Alafasy';
+        const reciterCredit = item.isLocalAudio ? t('audio_dua_credit') : t('audio_reciter_credit');
 
         const card = document.createElement('div');
         card.className = `rounded-2xl border transition-all overflow-hidden ${
@@ -3521,7 +3567,7 @@ function renderSurahList() {
                 <!-- Arapça Metin Kartı -->
                 <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Arapça Yazılışı</span>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${t('surah_arabic_lbl')}</span>
                         <span class="text-[11px] text-slate-400 break-words">${item.info}</span>
                     </div>
                     <p dir="rtl" lang="ar" class="font-arabic text-2xl sm:text-3xl leading-[2.2] text-right text-slate-900 dark:text-slate-100 break-words">
@@ -3532,7 +3578,7 @@ function renderSurahList() {
                 <!-- Türkçe Okunuşu -->
                 <div class="p-4 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/30 border border-emerald-500/20 overflow-hidden">
                     <span class="block text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
-                        Türkçe Okunuşu
+                        ${t('surah_pron_lbl')}
                     </span>
                     <p class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed italic break-words">
                         "${item.pronunciation}"
@@ -3542,7 +3588,7 @@ function renderSurahList() {
                 <!-- Türkçe Meali / Anlamı -->
                 <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
                     <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                        Türkçe Meali (Anlamı)
+                        ${t('surah_meaning_lbl')}
                     </span>
                     <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words">
                         ${item.meaning}
@@ -3771,7 +3817,7 @@ function calculateZekat() {
     const payableSub = document.getElementById('zekatPayableSub');
 
     if (nisapText) {
-        nisapText.textContent = `Nisap Alt Sınırı (80.18 gr 24 Ayar Altın): ${formatCurrencyTRY(nisapThresholdTry)}`;
+        nisapText.textContent = t('zekat_nisap_line', { val: formatCurrencyTRY(nisapThresholdTry) });
     }
     if (totalEl) {
         totalEl.textContent = formatCurrencyTRY(netWorthTry);
@@ -3782,18 +3828,18 @@ function calculateZekat() {
 
     if (nisapBadge && payableSub) {
         if (netWorthTry === 0) {
-            nisapBadge.textContent = 'Varlık Bilgisi Giriniz';
+            nisapBadge.textContent = t('zekat_enter_assets');
             nisapBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20 text-white';
-            payableSub.textContent = 'Gram altın, çeyrek altın, nakit, gümüş veya döviz varlığınızı girdiğinizde otomatik hesaplanır.';
+            payableSub.textContent = t('zekat_enter_sub');
         } else if (isAboveNisap) {
-            nisapBadge.textContent = '✓ Nisap Miktarına Ulaştı (Zekat Farzdır)';
+            nisapBadge.textContent = t('zekat_nisap_reached');
             nisapBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950 shadow-sm';
-            payableSub.textContent = `Net varlığınız 80.18 gr altın sınırını (${formatCurrencyTRY(nisapThresholdTry)}) aştığı için %2,5 (1/40) zekat tutarınız hesaplanmıştır.`;
+            payableSub.textContent = t('zekat_nisap_sub', { nisap: formatCurrencyTRY(nisapThresholdTry) });
         } else {
             const remaining = Math.max(0, nisapThresholdTry - netWorthTry);
-            nisapBadge.textContent = 'Nisap Sınırının Altında (Zekat Gerekmez)';
+            nisapBadge.textContent = t('zekat_below_nisap');
             nisapBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/25 text-white';
-            payableSub.textContent = `Nisap sınırına ulaşmak için ${formatCurrencyTRY(remaining)} daha varlık gerekmektedir.`;
+            payableSub.textContent = t('zekat_below_sub', { remaining: formatCurrencyTRY(remaining) });
         }
     }
 }
@@ -3941,7 +3987,7 @@ function renderCurrentQuizQuestion() {
     const optionsEl = document.getElementById('quizOptionsList');
     const feedbackBox = document.getElementById('quizFeedbackBox');
 
-    if (badge) badge.textContent = `Soru ${quizState.currentIndex + 1} / ${quizState.questions.length} • Doğru: ${quizState.score}`;
+    if (badge) badge.textContent = t('quiz_q_progress', { cur: quizState.currentIndex + 1, total: quizState.questions.length, score: quizState.score });
     if (catEl) catEl.textContent = q.category;
     if (textEl) textEl.textContent = q.question;
     if (feedbackBox) feedbackBox.classList.add('hidden');
@@ -3979,7 +4025,7 @@ function handleQuizOptionSelect(selectedIndex) {
 
     const badge = document.getElementById('quizProgressBadge');
     if (badge) {
-        badge.textContent = `Soru ${quizState.currentIndex + 1} / ${quizState.questions.length} • Doğru: ${quizState.score}`;
+        badge.textContent = t('quiz_q_progress', { cur: quizState.currentIndex + 1, total: quizState.questions.length, score: quizState.score });
     }
 
     const optionButtons = document.querySelectorAll('#quizOptionsList button');
@@ -4005,12 +4051,12 @@ function handleQuizOptionSelect(selectedIndex) {
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
                 : 'bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-200'
         }`;
-        feedbackText.innerHTML = `${isCorrect ? '✅ <strong>Doğru Cevap!</strong> ' : '💡 <strong>Bilgi Notu:</strong> '}${q.explanation}`;
+        feedbackText.innerHTML = `${isCorrect ? t('quiz_correct_fb') : t('quiz_info_fb')}${q.explanation}`;
     }
 
     if (nextBtnLabel) {
         nextBtnLabel.textContent =
-            quizState.currentIndex + 1 < quizState.questions.length ? 'Sonraki Soru' : 'Sonucu Gör';
+            quizState.currentIndex + 1 < quizState.questions.length ? t('quiz_next') : t('quiz_see_result');
     }
 }
 
@@ -4061,28 +4107,28 @@ function showQuizResults() {
     if (isPerfect) {
         if (badgeIcon) badgeIcon.textContent = '🌟';
         if (winnerPill) {
-            winnerPill.textContent = '🏆 Günün Yıldızlı Âlimi Rozeti Kazanıldı!';
+            winnerPill.textContent = t('quiz_perfect_pill');
             winnerPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
         }
         if (titleEl) {
-            titleEl.textContent = 'Tebrikler! Bugünün sınavını başarıyla geçtin 🌟';
+            titleEl.textContent = t('quiz_perfect_title');
         }
         if (subtitleEl) {
-            subtitleEl.textContent = `${total} sorunun ${score} tanesini de eksiksiz ve doğru cevapladınız. Maşallah!`;
+            subtitleEl.textContent = t('quiz_perfect_sub', { total, score });
         }
         playGentleNotificationChime(true);
         launchVictoryConfetti();
     } else {
         if (badgeIcon) badgeIcon.textContent = '📘';
         if (winnerPill) {
-            winnerPill.textContent = `Skorunuz: ${total} Soruda ${score} Doğru`;
+            winnerPill.textContent = t('quiz_score_pill', { total, score });
             winnerPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
         }
         if (titleEl) {
-            titleEl.textContent = score >= 3 ? 'Çok İyi Gidiyorsun! Yıldızlı Rozete Çok Yaklaştın' : 'Güzel Bir Denemeydi, Bilgilerini Tazeledin!';
+            titleEl.textContent = t('quiz_score_pill', { total, score });
         }
         if (subtitleEl) {
-            subtitleEl.textContent = `5'te 5 yaparak "Tebrikler! Bugünün sınavını başarıyla geçtin 🌟" rozetini kazanmak için tekrar deneyebilirsin.`;
+            subtitleEl.textContent = t('quiz_subtitle');
         }
     }
 }
@@ -4438,8 +4484,8 @@ function renderZikirPresetPills() {
             : 'px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-400';
 
         btn.innerHTML = `
-            <span>${preset.title}</span>
-            <span class="${countBadgeClass}">${savedCount.toLocaleString('tr-TR')}</span>
+            <span>${preset.id === 'serbest' ? t('preset_serbest_title') : preset.title}</span>
+            <span class="${countBadgeClass}">${savedCount.toLocaleString(getAppLocale())}</span>
         `;
         container.appendChild(btn);
     });
@@ -4464,14 +4510,14 @@ function renderZikirUI(animateCount = false) {
 
     const preset = ZIKIR_PRESETS.find((p) => p.id === zikirState.presetId) || ZIKIR_PRESETS[0];
     if (arabicEl) arabicEl.textContent = preset.arabic;
-    if (titleEl) titleEl.textContent = preset.title;
-    if (meaningEl) meaningEl.textContent = preset.meaning;
+    if (titleEl) titleEl.textContent = preset.id === 'serbest' ? t('preset_serbest_title') : preset.title;
+    if (meaningEl) meaningEl.textContent = preset.id === 'serbest' ? t('preset_serbest_meaning') : preset.meaning;
 
     if (targetSelectEl && String(targetSelectEl.value) !== String(zikirState.target)) {
         targetSelectEl.value = String(zikirState.target);
     }
 
-    const formattedCount = zikirState.count.toLocaleString('tr-TR');
+    const formattedCount = zikirState.count.toLocaleString(getAppLocale());
     countEl.textContent = formattedCount;
 
     if (paddedEl) {
@@ -4485,13 +4531,13 @@ function renderZikirUI(animateCount = false) {
     const pct = Math.min(100, Math.round((displayInCycle / target) * 100));
 
     if (cycleBadgeEl) {
-        cycleBadgeEl.textContent = `TAMAMLANAN TUR: ${completedCycles}`;
+        cycleBadgeEl.textContent = t('zikir_cycles', { count: completedCycles });
     }
     if (targetProgressTextEl) {
         targetProgressTextEl.textContent =
             target === MAX_ZIKIR_COUNT
-                ? `Kapasite: ${formattedCount} / 99.999`
-                : `Tur: ${displayInCycle} / ${target.toLocaleString('tr-TR')}`;
+                ? t('zikir_max_progress', { cur: formattedCount })
+                : t('zikir_target_progress', { cur: displayInCycle, target: target.toLocaleString(getAppLocale()) });
     }
     if (progressBarEl) {
         progressBarEl.style.width = `${zikirState.count === 0 ? 0 : pct}%`;
@@ -4852,14 +4898,14 @@ function syncFeedbackToggleButtonsUI() {
                 'px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
             btn.innerHTML = `
                 <i data-lucide="volume-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                <span>Ses: Açık</span>
+                <span>${t('sound_on')}</span>
             `;
         } else {
             btn.className =
                 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer';
             btn.innerHTML = `
                 <i data-lucide="volume-x" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                <span>Ses: Sessiz</span>
+                <span>${t('sound_off')}</span>
             `;
         }
     });
@@ -4873,14 +4919,14 @@ function syncFeedbackToggleButtonsUI() {
                 'px-3 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 text-teal-700 dark:text-teal-300 border border-teal-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
             btn.innerHTML = `
                 <i data-lucide="vibrate" class="w-4 h-4 text-teal-500 shrink-0"></i>
-                <span>Titreşim: Açık</span>
+                <span>${t('vib_on')}</span>
             `;
         } else {
             btn.className =
                 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer';
             btn.innerHTML = `
                 <i data-lucide="Smartphone" class="w-4 h-4 text-slate-400 shrink-0"></i>
-                <span>Titreşim: Kapalı</span>
+                <span>${t('vib_off')}</span>
             `;
         }
     });
@@ -4919,12 +4965,12 @@ function renderSpecialDuasCategories() {
                             ${cat.title}
                         </h4>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                            ${duasInCat.length} Dua
+                            ${t('sd_dua_count', { count: duasInCat.length })}
                         </span>
                         ${
                             completedCount > 0
                                 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                                    ${completedCount}/${duasInCat.length} Tamamlandı ✓
+                                    ${t('sd_completed_ratio', { done: completedCount, total: duasInCat.length })}
                                    </span>`
                                 : ''
                         }
@@ -4943,7 +4989,7 @@ function renderSpecialDuasCategories() {
     });
 
     if (quickSelect) {
-        quickSelect.innerHTML = `<option value="all">Tüm Kategoriler (${SPECIAL_DUAS_LIST.length} Dua)</option>` +
+        quickSelect.innerHTML = `<option value="all">${t('sd_all_cats_opt', { count: SPECIAL_DUAS_LIST.length })}</option>` +
             SPECIAL_DUA_CATEGORIES.map((c) => `<option value="${c.id}">${c.shortTitle}</option>`).join('');
         quickSelect.value = specialDuasState.selectedCategoryId;
     }
@@ -4968,8 +5014,8 @@ function renderSpecialDuasList() {
     }
 
     if (catId === 'all') {
-        if (titleEl) titleEl.textContent = 'Tüm Özel Dualar ve Zikirler';
-        if (descEl) descEl.textContent = 'Rızık, şifa, huzur, korunma, ilim ve istiğfar dualarının tamamı';
+        if (titleEl) titleEl.textContent = t('sd_all_title');
+        if (descEl) descEl.textContent = t('sd_all_desc');
     } else {
         const cat = getSpecialDuaCategoryById(catId);
         if (titleEl) titleEl.textContent = cat.title;
@@ -5003,16 +5049,16 @@ function renderSpecialDuasList() {
                             ${cat.shortTitle}
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                            Hedef: ${dua.targetCount} Defa Okunacak
+                            ${t('sd_target_badge', { target: dua.targetCount })}
                         </span>
                         ${
                             isDone
                                 ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white">
-                                    Hedef Tamamlandı (${currentCount}/${dua.targetCount}) ✓
+                                    ${t('sd_done_badge', { cur: currentCount, target: dua.targetCount })}
                                    </span>`
                                 : currentCount > 0
                                 ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                                    Kaldığınız Yer: ${currentCount} / ${dua.targetCount}
+                                    ${t('sd_resume_badge', { cur: currentCount, target: dua.targetCount })}
                                    </span>`
                                 : ''
                         }
@@ -5026,7 +5072,7 @@ function renderSpecialDuasList() {
                 <button type="button" data-start-dua-zikir="${dua.id}"
                     class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shadow-emerald-600/20 shrink-0 cursor-pointer">
                     <i data-lucide="fingerprint" class="w-4 h-4"></i>
-                    <span>${currentCount > 0 && !isDone ? `Zikre Devam Et (${currentCount}/${dua.targetCount})` : 'Zikre Başla (Sayaç)'}</span>
+                    <span>${currentCount > 0 && !isDone ? t('sd_continue_btn', { cur: currentCount, target: dua.targetCount }) : t('sd_start_btn')}</span>
                 </button>
             </div>
 
@@ -5040,17 +5086,17 @@ function renderSpecialDuasList() {
             <!-- Türkçe Okunuşu, Anlamı ve Fazileti -->
             <div class="space-y-2 text-xs sm:text-sm">
                 <div class="p-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800/70">
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400 block text-[11px] uppercase tracking-wider mb-0.5">Türkçe Okunuşu</span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400 block text-[11px] uppercase tracking-wider mb-0.5">${t('sd_pron_lbl')}</span>
                     <p class="italic font-medium text-slate-800 dark:text-slate-200 leading-relaxed">${dua.latin}</p>
                 </div>
 
                 <div class="p-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800/70">
-                    <span class="font-bold text-slate-900 dark:text-white block text-[11px] uppercase tracking-wider mb-0.5">Anlamı (Meali)</span>
+                    <span class="font-bold text-slate-900 dark:text-white block text-[11px] uppercase tracking-wider mb-0.5">${t('sd_mean_lbl')}</span>
                     <p class="text-slate-600 dark:text-slate-300 leading-relaxed">${dua.meaning}</p>
                 </div>
 
                 <div class="p-3 rounded-xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20">
-                    <span class="font-bold text-amber-600 dark:text-amber-400 block text-[11px] uppercase tracking-wider mb-0.5">Fazileti & Okunma Adeti (${dua.targetCount} Defa)</span>
+                    <span class="font-bold text-amber-600 dark:text-amber-400 block text-[11px] uppercase tracking-wider mb-0.5">${t('sd_virtue_lbl')} (${dua.targetCount}x)</span>
                     <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">${dua.virtue}</p>
                 </div>
             </div>
@@ -5262,14 +5308,14 @@ function setNavMenuCompact(compact, options = {}) {
             toggleBtn.classList.remove('hidden');
             toggleBtn.classList.add('inline-flex');
             toggleBtn.setAttribute('aria-expanded', 'false');
-            if (toggleText) toggleText.textContent = 'Tüm Bölümler ▾';
+            if (toggleText) toggleText.textContent = t('all_modules_open');
         } else {
             rowWrap.className = 'flex flex-col gap-1 min-w-0';
             if (showToggle && (navMenuState.lockedCompactByTab || window.scrollY > 40)) {
                 toggleBtn.classList.remove('hidden');
                 toggleBtn.classList.add('inline-flex', 'self-end');
                 toggleBtn.setAttribute('aria-expanded', 'true');
-                if (toggleText) toggleText.textContent = 'Daralt ▴';
+                if (toggleText) toggleText.textContent = t('all_modules_close');
             } else {
                 toggleBtn.classList.add('hidden');
                 toggleBtn.classList.remove('inline-flex', 'self-end');
@@ -5675,13 +5721,60 @@ async function shareQrUrl() {
     copyQrUrl();
 }
 
+// Çoklu Dil Yönetimi (tr, en, de, fr) & Android Köprü Bildirimi
+function notifyAndroidLanguage(lang) {
+    try {
+        if (window.AndroidNotification && typeof window.AndroidNotification.setLanguage === 'function') {
+            window.AndroidNotification.setLanguage(lang);
+        }
+    } catch (e) {
+        // Android WebView dışı ortamda sessizce geç
+    }
+}
+
+function updateLanguageSwitcherUI() {
+    document.querySelectorAll('#langSwitcher [data-lang]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-lang') === state.lang;
+        btn.className = isActive
+            ? 'lang-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer bg-emerald-600 text-white shadow-sm'
+            : 'lang-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700';
+    });
+}
+
+function initLanguage() {
+    const initial = I18N.detectInitialLanguage();
+    state.lang = initial;
+    I18N.setLang(initial);
+    I18N.applyStaticI18n(document);
+    updateLanguageSwitcherUI();
+    notifyAndroidLanguage(initial);
+}
+
+function setAppLanguage(lang, persist = true) {
+    const normalized = I18N.setLang(lang);
+    state.lang = normalized;
+    if (persist) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.LANG, normalized);
+        } catch (e) {}
+    }
+    I18N.applyStaticI18n(document);
+    updateLanguageSwitcherUI();
+    notifyAndroidLanguage(normalized);
+    renderApiStatusBadge();
+    renderAll();
+    setNavMenuCompact(navMenuState.isCompact, { showToggle: !navMenuState.isCompact });
+    updateLiveClockAndCountdown();
+    syncNotificationScheduleWithSW();
+}
+
 // Tüm Ekranı Render Et
 function renderAll() {
     renderCalendarSection();
     renderSixTimingsGrid();
     renderPrayerList();
     renderKazaSection();
-    renderQiblaCompassUI();
+    renderQiblaCompassUI(true);
     renderSurahList();
     renderSpecialDuasCategories();
     renderZikirPresetPills();
@@ -5692,11 +5785,24 @@ function renderAll() {
     renderFastingKazaSection();
     renderReligiousDaysSection();
     renderImsakiyeSection(false);
+    renderMosquesMapAndList();
     renderQrShareUI();
+    calculateZekat();
 }
 
 // Event Listener Kurulumu
 function setupEventListeners() {
+    // Dil Değiştirici (TR | EN | DE | FR)
+    document.getElementById('langSwitcher')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-lang]');
+        if (!btn) return;
+        const lang = btn.getAttribute('data-lang');
+        if (lang && lang !== state.lang) {
+            setAppLanguage(lang, true);
+            trackVercelEvent('Language_Change', { lang });
+        }
+    });
+
     // Tema Değiştirici
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
 
@@ -5741,10 +5847,12 @@ function setupEventListeners() {
     });
     document.getElementById('testNotificationBtn').addEventListener('click', () => {
         const cityObj = getCityById(state.selectedCity);
+        const meta = I18N.getVakitRichMeta('ikindi');
         sendEzanNotification(
-            'Örnek Vakit Bildirimi!',
-            `${cityObj.name} için ezan vakti girdiğinde bildirim ve seçtiğiniz zarif ses efekti bu şekilde çalacaktır.`,
-            true
+            `${meta.emoji} ${t('toast_test_notif_title')}`,
+            t('toast_test_notif_body', { city: cityObj.name }),
+            true,
+            { tagSuffix: `test-${Date.now()}` }
         );
     });
 
@@ -6380,7 +6488,9 @@ function renderMosquesMapAndList() {
     }
 
     if (badgeEl) {
-        badgeEl.textContent = `${mosquesState.mosques.length} Cami Bulundu`;
+        badgeEl.textContent = mosquesState.mosques.length > 0
+            ? t('mosques_found_count', { count: mosquesState.mosques.length })
+            : t('mosques_scanning');
     }
 
     if (mosquesState.mosques.length === 0) {
@@ -6388,10 +6498,10 @@ function renderMosquesMapAndList() {
             listEl.innerHTML = `
                 <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
                     <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        Çevredeki camiler taranıyor...
+                        ${t('mosques_empty_scanning')}
                     </p>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Harita verileri alınıyor, lütfen kısa süre bekleyin.
+                        ${t('mosques_empty_sub')}
                     </p>
                 </div>
             `;
@@ -6403,22 +6513,22 @@ function renderMosquesMapAndList() {
                     </div>
                     <div class="space-y-1">
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                            Yakındaki Camileri Haritada Görüntüleyin
+                            ${t('mosques_fallback_title')}
                         </p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Harita sunucuları yoğun olduğunda veya bölgenizde kayıt bulunamadığında Google Haritalar üzerinden çevrenizdeki camilere doğrudan ulaşabilirsiniz.
+                            ${t('mosques_fallback_desc')}
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
                         <button type="button" data-mosque-gmaps-fallback="1"
                             class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition inline-flex items-center gap-2 shadow-sm cursor-pointer">
                             <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
-                            <span>Google Haritalar'da Yakın Camileri Gör</span>
+                            <span>${t('mosques_gmaps_btn')}</span>
                         </button>
                         <button type="button" data-mosque-retry-btn="1"
                             class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                            <span>Tekrar Dene</span>
+                            <span>${t('mosques_retry_btn')}</span>
                         </button>
                     </div>
                 </div>
@@ -6438,14 +6548,14 @@ function renderMosquesMapAndList() {
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    ${escapeHtmlSafe(m.address || 'Harita üzerinde odaklamak için dokunun')}
+                    ${escapeHtmlSafe(m.address || t('mosques_focus_hint'))}
                 </p>
             </button>
 
             <button type="button" data-mosque-dir-idx="${idx}"
                 class="self-start sm:self-auto shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
                 <i data-lucide="navigation" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Yol Tarifi Al</span>
+                <span>${t('mosques_directions')}</span>
             </button>
         </div>
     `).join('');
@@ -6919,7 +7029,7 @@ function renderFastingKazaSection() {
     }
 
     if (badgeEl) {
-        badgeEl.textContent = data.remaining > 0 ? `${data.remaining} Gün Borç` : 'Borç Yok ✓';
+        badgeEl.textContent = data.remaining > 0 ? t('fasting_debt_badge', { count: data.remaining }) : t('kaza_no_debt');
         badgeEl.className = data.remaining > 0
             ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
             : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25';
@@ -6932,9 +7042,9 @@ function renderFastingKazaSection() {
             : 'px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/60 text-slate-400 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed';
     }
 
-    if (statRemEl) statRemEl.textContent = `${data.remaining} Gün`;
-    if (statCompEl) statCompEl.textContent = `${data.completed} Gün`;
-    if (statTotalEl) statTotalEl.textContent = `${data.remaining + data.completed} Gün`;
+    if (statRemEl) statRemEl.textContent = t('fasting_days_n', { count: data.remaining });
+    if (statCompEl) statCompEl.textContent = t('fasting_days_n', { count: data.completed });
+    if (statTotalEl) statTotalEl.textContent = t('fasting_days_n', { count: data.remaining + data.completed });
     if (noteEl && noteEl.value !== data.note) {
         noteEl.value = data.note || '';
     }
@@ -6964,13 +7074,13 @@ function adjustFastingKaza(delta) {
 }
 
 function resetFastingKaza() {
-    if (!confirm('Kaza orucu kalan borç ve tutulan sayaçlarını sıfırlamak istediğinize emin misiniz?')) {
+    if (!confirm(t('fasting_reset_confirm'))) {
         return;
     }
     state.kazaOrucu = { remaining: 0, completed: 0, note: state.kazaOrucu?.note || '' };
     saveKazaOrucu(true);
     renderFastingKazaSection();
-    showToast('Kaza Orucu Sıfırlandı', 'Kaza orucu sayaçları sıfırlandı.', 'emerald');
+    showToast(t('fasting_reset'), t('fasting_title'), 'emerald');
 }
 
 // ============================================================================
@@ -7007,34 +7117,34 @@ function updateImsakiyeCountdown() {
 
     const now = new Date();
     const todayKey = toDateKey(now);
-    const t = state.todayTimings || getFallbackTimings(state.selectedCity);
+    const timings = state.todayTimings || getFallbackTimings(state.selectedCity);
 
-    const imsakSec = timeStrToMinutes(t.imsak) * 60;
-    const aksamSec = timeStrToMinutes(t.aksam) * 60;
+    const imsakSec = timeStrToMinutes(timings.imsak) * 60;
+    const aksamSec = timeStrToMinutes(timings.aksam) * 60;
     const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
-    let targetLabel = 'İftara Kalan Süre';
-    let targetTimeStr = t.aksam;
+    let targetLabel = t('imsakiye_iftar_rem');
+    let targetTimeStr = timings.aksam;
     let remainingSec = 0;
     let totalSpanSec = 1;
     let elapsedSec = 0;
 
     if (nowSec < imsakSec) {
-        targetLabel = 'Sahura (İmsak) Kalan Süre';
-        targetTimeStr = t.imsak;
+        targetLabel = t('imsakiye_sahur_rem');
+        targetTimeStr = timings.imsak;
         remainingSec = imsakSec - nowSec;
         const prevAksam = aksamSec - 86400;
         totalSpanSec = Math.max(1, imsakSec - prevAksam);
         elapsedSec = nowSec - prevAksam;
     } else if (nowSec < aksamSec) {
-        targetLabel = 'İftara (Akşam) Kalan Süre';
-        targetTimeStr = t.aksam;
+        targetLabel = t('imsakiye_iftar_rem');
+        targetTimeStr = timings.aksam;
         remainingSec = aksamSec - nowSec;
         totalSpanSec = Math.max(1, aksamSec - imsakSec);
         elapsedSec = nowSec - imsakSec;
     } else {
-        targetLabel = 'Yarınki Sahura (İmsak) Kalan Süre';
-        targetTimeStr = t.imsak;
+        targetLabel = t('imsakiye_next_sahur_rem');
+        targetTimeStr = timings.imsak;
         remainingSec = (imsakSec + 86400) - nowSec;
         totalSpanSec = Math.max(1, (imsakSec + 86400) - aksamSec);
         elapsedSec = nowSec - aksamSec;
@@ -7046,7 +7156,7 @@ function updateImsakiyeCountdown() {
 
     labelEl.textContent = targetLabel;
     if (timeEl) timeEl.textContent = targetTimeStr;
-    dispEl.textContent = `${String(h).padStart(2, '0')} sa ${String(m).padStart(2, '0')} dk ${String(s).padStart(2, '0')} sn`;
+    dispEl.textContent = `${String(h).padStart(2, '0')} ${t('unit_hr')} ${String(m).padStart(2, '0')} ${t('unit_min')} ${String(s).padStart(2, '0')} ${t('unit_sec')}`;
     if (progEl) {
         const pct = Math.min(100, Math.max(0, Math.round((elapsedSec / totalSpanSec) * 100)));
         progEl.style.width = `${pct}%`;
@@ -7059,15 +7169,15 @@ function updateImsakiyeCountdown() {
 
     if (statusPillEl) {
         if (diffFromStart < 0) {
-            statusPillEl.textContent = `1448 Ramazan Başlangıcına ${Math.abs(diffFromStart)} Gün Kaldı • 8 Şubat 2027`;
+            statusPillEl.textContent = t('imsakiye_status_before', { days: Math.abs(diffFromStart) });
         } else if (diffFromStart < RAMADAN_CONFIG.ramadanDaysCount) {
-            statusPillEl.textContent = `Mübarek Ramazan'ın ${diffFromStart + 1}. Günü • Hayırlı Ramazanlar`;
+            statusPillEl.textContent = t('imsakiye_status_during', { day: diffFromStart + 1 });
         } else {
-            statusPillEl.textContent = `1448 Hicri Ramazan İmsakiyesi • 8 Şubat – 9 Mart 2027`;
+            statusPillEl.textContent = t('imsakiye_status_after');
         }
     }
     if (subHintEl) {
-        subHintEl.textContent = `${cityObj.name} için bugün İmsak ${t.imsak} • Akşam (İftar) ${t.aksam}`;
+        subHintEl.textContent = `${cityObj.name} • ${t('vakit_imsak')} ${timings.imsak} • ${t('vakit_aksam')} ${timings.aksam}`;
     }
 }
 
@@ -7177,12 +7287,12 @@ async function renderImsakiyeSection(forceRefresh = false) {
         const isArefe = r.dateKey === RAMADAN_CONFIG.arefeDateKey;
         const isBayram = r.dayIndex === 30;
         const dObj = parseDateKey(r.dateKey);
-        const dateLabel = dObj.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+        const dateLabel = dObj.toLocaleDateString(getAppLocale(), { day: 'numeric', month: 'long', weekday: 'long' });
 
-        let ramazanLabel = `${r.dayIndex}. Gün`;
-        if (isBayram) ramazanLabel = '1 Şevval • Ramazan Bayramı';
-        else if (isKadir) ramazanLabel = `${r.dayIndex}. Gün • Kadir Gecesi`;
-        else if (isArefe) ramazanLabel = `${r.dayIndex}. Gün • Arefe`;
+        let ramazanLabel = t('imsakiye_day_n', { day: r.dayIndex });
+        if (isBayram) ramazanLabel = t('imsakiye_bayram');
+        else if (isKadir) ramazanLabel = t('imsakiye_kadir', { day: r.dayIndex });
+        else if (isArefe) ramazanLabel = t('imsakiye_arefe', { day: r.dayIndex });
 
         const cardClass = isToday
             ? 'w-full rounded-xl p-2 sm:p-3 bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-500 shadow-sm'
@@ -7191,12 +7301,12 @@ async function renderImsakiyeSection(forceRefresh = false) {
             : 'w-full rounded-xl p-2 sm:p-3 bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800';
 
         const cols = [
-            { label: 'İmsak', val: r.imsak, valClass: 'text-emerald-700 dark:text-emerald-400' },
-            { label: 'Güneş', val: r.gunes, valClass: 'text-slate-700 dark:text-slate-200' },
-            { label: 'Öğle', val: r.ogle, valClass: 'text-slate-700 dark:text-slate-200' },
-            { label: 'İkindi', val: r.ikindi, valClass: 'text-slate-700 dark:text-slate-200' },
-            { label: 'Akşam', val: r.aksam, valClass: 'text-amber-600 dark:text-amber-400' },
-            { label: 'Yatsı', val: r.yatsi, valClass: 'text-slate-700 dark:text-slate-200' }
+            { label: t('vakit_imsak'), val: r.imsak, valClass: 'text-emerald-700 dark:text-emerald-400' },
+            { label: t('vakit_gunes'), val: r.gunes, valClass: 'text-slate-700 dark:text-slate-200' },
+            { label: t('vakit_ogle'), val: r.ogle, valClass: 'text-slate-700 dark:text-slate-200' },
+            { label: t('vakit_ikindi'), val: r.ikindi, valClass: 'text-slate-700 dark:text-slate-200' },
+            { label: t('vakit_aksam'), val: r.aksam, valClass: 'text-amber-600 dark:text-amber-400' },
+            { label: t('vakit_yatsi'), val: r.yatsi, valClass: 'text-slate-700 dark:text-slate-200' }
         ];
 
         return `
@@ -7214,9 +7324,9 @@ async function renderImsakiyeSection(forceRefresh = false) {
                     </div>
                     ${
                         isToday
-                            ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Bugün</span>'
+                            ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">${t('badge_today')}</span>`
                             : isKadir
-                            ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-bold">Kadir Gecesi</span>'
+                            ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-bold">${t('imsakiye_kadir_pill')}</span>`
                             : ''
                     }
                 </div>
@@ -7286,7 +7396,7 @@ function renderReligiousDaysSection() {
     const enriched = RELIGIOUS_DAYS_2026_2027.map((item) => {
         const eventDate = parseDateKey(item.dateKey);
         const diffDays = Math.round((eventDate - todayMidnight) / 86400000);
-        const formattedGregorian = eventDate.toLocaleDateString('tr-TR', {
+        const formattedGregorian = eventDate.toLocaleDateString(getAppLocale(), {
             day: 'numeric',
             month: 'long',
             year: 'numeric',
@@ -7301,10 +7411,10 @@ function renderReligiousDaysSection() {
         dateEl.textContent = `${nextUpcoming.formattedGregorian} • ${nextUpcoming.hijri}`;
         catEl.textContent = nextUpcoming.category;
         countdownEl.textContent = nextUpcoming.diffDays === 0
-            ? 'Bugün!'
-            : `${nextUpcoming.diffDays} gün kaldı`;
+            ? t('rd_today')
+            : t('rd_days_left', { days: nextUpcoming.diffDays });
     } else if (countdownEl) {
-        countdownEl.textContent = 'Takvim Güncel';
+        countdownEl.textContent = t('rd_title');
     }
 
     document.querySelectorAll('[data-rd-filter]').forEach((btn) => {
@@ -7328,15 +7438,15 @@ function renderReligiousDaysSection() {
         let badgeText = '';
         let badgeClass = '';
         if (item.diffDays === 0) {
-            badgeText = 'Bugün';
+            badgeText = t('rd_today');
             badgeClass = 'bg-emerald-600 text-white';
         } else if (item.diffDays > 0) {
-            badgeText = `${item.diffDays} gün kaldı`;
+            badgeText = t('rd_days_left', { days: item.diffDays });
             badgeClass = isNext
                 ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35'
                 : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25';
         } else {
-            badgeText = 'Geçti';
+            badgeText = t('rd_passed');
             badgeClass = 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
         }
 
@@ -7372,6 +7482,7 @@ function renderReligiousDaysSection() {
 // Başlat
 document.addEventListener('DOMContentLoaded', () => {
     initVercelAnalytics();
+    initLanguage();
     initTheme();
     initDeviceUuid();
     loadFromStorage();
