@@ -2563,8 +2563,8 @@ function renderPrayerList(changedPrayerId = null) {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate ${
+                        <div class="flex items-center gap-1.5 min-w-0 flex-nowrap">
+                            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate min-w-0 ${
                                 isPrayed
                                     ? 'text-emerald-950 dark:text-emerald-200'
                                     : isMissed
@@ -2574,7 +2574,7 @@ function renderPrayerList(changedPrayerId = null) {
                                 ${prayerNameLoc}
                             </h4>
 
-                            <span class="inline-flex items-center font-mono text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md leading-none ${
+                            <span class="inline-flex items-center font-mono text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md leading-none shrink-0 whitespace-nowrap ${
                                 isPrayed
                                     ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
                                     : isMissed
@@ -2586,7 +2586,7 @@ function renderPrayerList(changedPrayerId = null) {
 
                             ${
                                 isCurrentActivePrayer
-                                    ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 leading-none">
+                                    ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 leading-none shrink-0 whitespace-nowrap">
                                         <span class="w-1 h-1 rounded-full bg-amber-500 animate-pulse"></span>
                                         <span class="hidden sm:inline">${t('current_vakit_pill')}</span>
                                     </span>`
@@ -2909,7 +2909,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=47', { updateViaCache: 'none' })
+            .register('./sw.js?v=48', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -5633,6 +5633,10 @@ function switchMainTab(tabName) {
         quiz: {
             btn: document.getElementById('tabQuizBtn'),
             section: document.getElementById('quizSection')
+        },
+        settings: {
+            btn: document.getElementById('tabSettingsBtn'),
+            section: document.getElementById('settingsSection')
         }
     };
 
@@ -5684,6 +5688,8 @@ function switchMainTab(tabName) {
         updateImsakiyeCountdown();
     } else if (tabName === 'religiousDays') {
         renderReligiousDaysSection();
+    } else if (tabName === 'settings') {
+        renderNotificationUI();
     }
 
     trackVercelEvent('Tab_View', { tab: tabName, city: state.selectedCity });
@@ -6248,6 +6254,7 @@ function setupEventListeners() {
     document.getElementById('tabReligiousDaysBtn')?.addEventListener('click', () => switchMainTab('religiousDays'));
     document.getElementById('tabZekatBtn')?.addEventListener('click', () => switchMainTab('zekat'));
     document.getElementById('tabQuizBtn')?.addEventListener('click', () => switchMainTab('quiz'));
+    document.getElementById('tabSettingsBtn')?.addEventListener('click', () => switchMainTab('settings'));
 
     // Yakındaki Camiler Etkileşimleri
     document.getElementById('refreshMosquesBtn')?.addEventListener('click', () => {
@@ -7752,7 +7759,7 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSyncMissedPrayersToKaza();
     renderAll();
     const initialTabParam = new URLSearchParams(window.location.search).get('tab');
-    if (initialTabParam && ['daily', 'prayerGuide', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz', 'mosques', 'fastingKaza', 'imsakiye', 'religiousDays'].includes(initialTabParam)) {
+    if (initialTabParam && ['daily', 'prayerGuide', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz', 'mosques', 'fastingKaza', 'imsakiye', 'religiousDays', 'settings'].includes(initialTabParam)) {
         switchMainTab(initialTabParam);
     } else {
         document.getElementById('tabDailyBtn')?.setAttribute('data-tab-active', '1');

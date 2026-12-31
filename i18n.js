@@ -81,6 +81,8 @@
             tab_fasting_kaza: 'Kaza Orucu',
             tab_imsakiye: 'İmsakiye',
             tab_religious_days: 'Dini Günler',
+            tab_settings: 'Ayarlar & Bildirim',
+            settings_subtitle: 'Ezan vakti bildirimlerini, ses efektlerini ve veri güvenliğinizi yönetin.',
 
             api_loading: 'Diyanet Vakitleri Yükleniyor...',
             api_live: 'Canlı Diyanet Vakitleri',
@@ -389,10 +391,10 @@
             cloud_footer_left: 'Kayıt Gerektirmez • Otomatik',
             cloud_footer_right: 'Verileriniz Güvende ✓',
 
-            stat_total_prayed: 'Toplam Kılınan',
-            stat_perfect_days: 'Tam Gün Sayısı',
-            stat_weekly_rate: 'Son 7 Gün Oranı',
-            stat_total_kaza: 'Kalan Kaza Borcu',
+            stat_total_prayed: 'Toplam',
+            stat_perfect_days: 'Tam Gün',
+            stat_weekly_rate: 'Son 7 Gün',
+            stat_total_kaza: 'Kaza',
             stat_unit_vakit: '{count} Vakit',
             stat_unit_day: '{count} Gün',
 
@@ -456,6 +458,8 @@
             tab_fasting_kaza: 'Fast Qada',
             tab_imsakiye: 'Ramadan',
             tab_religious_days: 'Holy Days',
+            tab_settings: 'Settings & Alerts',
+            settings_subtitle: 'Manage prayer time notifications, gentle chimes, and your backup safety.',
 
             api_loading: 'Loading Prayer Times...',
             api_live: 'Live Diyanet Times',
@@ -764,10 +768,10 @@
             cloud_footer_left: 'No Sign-Up • Automatic',
             cloud_footer_right: 'Your Data is Safe ✓',
 
-            stat_total_prayed: 'Total Prayed',
-            stat_perfect_days: 'Full 5/5 Days',
-            stat_weekly_rate: 'Last 7 Days Rate',
-            stat_total_kaza: 'Qada Remaining',
+            stat_total_prayed: 'Total',
+            stat_perfect_days: 'Full Days',
+            stat_weekly_rate: 'Last 7d',
+            stat_total_kaza: 'Qada',
             stat_unit_vakit: '{count} Prayers',
             stat_unit_day: '{count} Days',
 
@@ -831,6 +835,8 @@
             tab_fasting_kaza: 'Fasten-Qada',
             tab_imsakiye: 'Ramadan',
             tab_religious_days: 'Festtage',
+            tab_settings: 'Einstellungen',
+            settings_subtitle: 'Gebetsbenachrichtigungen, sanfte Töne und Datensicherheit verwalten.',
 
             api_loading: 'Gebetszeiten werden geladen...',
             api_live: 'Live Diyanet-Zeiten',
@@ -1139,10 +1145,10 @@
             cloud_footer_left: 'Ohne Anmeldung • Automatisch',
             cloud_footer_right: 'Ihre Daten sind sicher ✓',
 
-            stat_total_prayed: 'Gebetet gesamt',
-            stat_perfect_days: 'Volle 5/5 Tage',
-            stat_weekly_rate: 'Letzte 7 Tage',
-            stat_total_kaza: 'Offene Qada',
+            stat_total_prayed: 'Gesamt',
+            stat_perfect_days: '5/5 Tage',
+            stat_weekly_rate: '7 Tage',
+            stat_total_kaza: 'Qada',
             stat_unit_vakit: '{count} Gebete',
             stat_unit_day: '{count} Tage',
 
@@ -1206,6 +1212,8 @@
             tab_fasting_kaza: 'Jeûne Qada',
             tab_imsakiye: 'Ramadan',
             tab_religious_days: 'Fêtes',
+            tab_settings: 'Paramètres & Alertes',
+            settings_subtitle: 'Gérez les alertes de prière, les mélodies et la sécurité de vos données.',
 
             api_loading: 'Chargement des horaires...',
             api_live: 'Horaires Diyanet en direct',
@@ -1514,10 +1522,10 @@
             cloud_footer_left: 'Sans inscription • Automatique',
             cloud_footer_right: 'Vos données sont en sécurité ✓',
 
-            stat_total_prayed: 'Total Accomplies',
-            stat_perfect_days: 'Jours Complets 5/5',
-            stat_weekly_rate: 'Taux 7 jours',
-            stat_total_kaza: 'Qada restants',
+            stat_total_prayed: 'Total',
+            stat_perfect_days: 'Jours 5/5',
+            stat_weekly_rate: '7 Jours',
+            stat_total_kaza: 'Qada',
             stat_unit_vakit: '{count} Prières',
             stat_unit_day: '{count} Jours',
 
