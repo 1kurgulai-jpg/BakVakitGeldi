@@ -399,7 +399,7 @@
             stat_unit_day: '{count} Gün',
 
             footer_line1: '81 İl Diyanet Namaz Vakitleri • Kıble Pusulası • Ezan Bildirimleri',
-            footer_follow_us: 'Bizi Takip Edin:',
+            footer_follow_us: 'Bizi Takip Edin',
             footer_uuid_lbl: 'Otomatik Eşitleme Kodu:',
             footer_privacy: 'Gizlilik Politikası ve KVKK Aydınlatma Metni',
 
@@ -776,7 +776,7 @@
             stat_unit_day: '{count} Days',
 
             footer_line1: 'Official Diyanet Prayer Times • Qibla Compass • Adhan Alerts',
-            footer_follow_us: 'Follow Us:',
+            footer_follow_us: 'Follow Us',
             footer_uuid_lbl: 'Auto Sync Code:',
             footer_privacy: 'Privacy Policy & KVKK Notice',
 
@@ -1153,7 +1153,7 @@
             stat_unit_day: '{count} Tage',
 
             footer_line1: 'Offizielle Diyanet-Gebetszeiten • Qibla-Kompass • Adhan-Meldungen',
-            footer_follow_us: 'Folgen Sie uns:',
+            footer_follow_us: 'Folgen Sie uns',
             footer_uuid_lbl: 'Sync-Code:',
             footer_privacy: 'Datenschutzerklärung',
 
@@ -1530,7 +1530,7 @@
             stat_unit_day: '{count} Jours',
 
             footer_line1: 'Horaires Diyanet Officiels • Boussole Qibla • Alertes Adhan',
-            footer_follow_us: 'Suivez-nous :',
+            footer_follow_us: 'Suivez-nous',
             footer_uuid_lbl: 'Code de synchro :',
             footer_privacy: 'Politique de confidentialité',
 
