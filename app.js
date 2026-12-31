@@ -50,7 +50,8 @@ const STORAGE_KEYS = {
     MOSQUES_CACHE: 'bakvakitgeldi_mosques_cache_v1',
     LANG: 'bakvakitgeldi_lang_v1',
     FONT_SIZE: 'bakvakitgeldi_font_size_v1',
-    AUTO_NIGHT_MODE: 'bakvakitgeldi_auto_night_v1'
+    AUTO_NIGHT_MODE: 'bakvakitgeldi_auto_night_v1',
+    BOOT_SNAPSHOT: 'bakvakitgeldi_boot_snapshot_v1'
 };
 
 // Firebase Firestore Bulut Yapılandırması (Varsayılan 공용 Firestore REST & Çok Katmanlı Bulut Yedekleme)
@@ -1841,9 +1842,52 @@ function loadFromStorage() {
         if (savedImsakiyeCache) {
             state.imsakiyeCache = JSON.parse(savedImsakiyeCache);
         }
+
+        // İlk çizim öncesi son kayıtlı vakitleri state'e yükle (sıfır/boş geçişi önler)
+        const todayKey = toDateKey(new Date());
+        const cachedToday = state.timingsCache[`${state.selectedCity}_${todayKey}`];
+        const cachedSelected = state.timingsCache[`${state.selectedCity}_${state.selectedDate}`];
+        if (cachedToday) state.todayTimings = { ...cachedToday, source: 'cached' };
+        if (cachedSelected) state.selectedDateTimings = { ...cachedSelected, source: 'cached' };
     } catch (err) {
         console.error('Veri okuma hatası:', err);
     }
+}
+
+function hideBootSplash() {
+    const splash = document.getElementById('appBootSplash');
+    if (!splash || splash.style.display === 'none') return;
+    splash.style.opacity = '0';
+    setTimeout(() => {
+        splash.style.display = 'none';
+    }, 220);
+}
+
+function saveBootSnapshot() {
+    try {
+        const cityObj = getCityById(state.selectedCity);
+        const totalEl = document.getElementById('statTotalPrayed');
+        const perfectEl = document.getElementById('statPerfectDays');
+        const weeklyEl = document.getElementById('statWeeklyRate');
+        const kazaEl = document.getElementById('statTotalKaza');
+        const streakEl = document.getElementById('streakCount');
+
+        const snap = {
+            cityId: state.selectedCity,
+            cityName: cityObj ? cityObj.name : state.selectedCity,
+            todayKey: toDateKey(new Date()),
+            timings: state.todayTimings || null,
+            stats: {
+                totalPrayed: totalEl ? totalEl.textContent : '',
+                perfectDays: perfectEl ? perfectEl.textContent : '',
+                weeklyRate: weeklyEl ? weeklyEl.textContent : '',
+                totalKaza: kazaEl ? kazaEl.textContent : '',
+                streak: streakEl ? streakEl.textContent : ''
+            },
+            updatedAt: Date.now()
+        };
+        localStorage.setItem(STORAGE_KEYS.BOOT_SNAPSHOT, JSON.stringify(snap));
+    } catch (e) {}
 }
 
 function sanitizeKazaOrucu(raw = {}) {
@@ -1950,19 +1994,25 @@ async function syncPrayerTimings(forceRefresh = false) {
     const todayKey = toDateKey(new Date());
     const cityId = state.selectedCity;
 
-    state.apiStatus = 'loading';
+    const cachedSelected = state.timingsCache[`${cityId}_${state.selectedDate}`];
+    const cachedToday = state.timingsCache[`${cityId}_${todayKey}`];
+    const hasWarmCache = Boolean(cachedSelected && cachedToday);
+
+    state.apiStatus = hasWarmCache && !forceRefresh ? 'cached' : 'loading';
     renderApiStatusBadge();
 
-    const immediateSelected = state.timingsCache[`${cityId}_${state.selectedDate}`]
-        || getFallbackTimings(cityId);
-    const immediateToday = state.timingsCache[`${cityId}_${todayKey}`]
-        || getFallbackTimings(cityId);
+    const immediateSelected = cachedSelected || getFallbackTimings(cityId);
+    const immediateToday = cachedToday || getFallbackTimings(cityId);
 
     state.selectedDateTimings = immediateSelected;
     state.todayTimings = immediateToday;
     updateLiveClockAndCountdown();
     renderSixTimingsGrid();
     renderPrayerList();
+
+    if (hasWarmCache) {
+        hideBootSplash();
+    }
 
     const [selectedRes, todayRes] = await Promise.all([
         fetchTimings(cityId, state.selectedDate, forceRefresh),
@@ -1989,30 +2039,33 @@ async function syncPrayerTimings(forceRefresh = false) {
     updateLiveClockAndCountdown();
     renderSixTimingsGrid();
     renderPrayerList();
+    saveBootSnapshot();
+    hideBootSplash();
 }
 
-// API Bağlantı / Mod Rozetini Güncelle
+// API Bağlantı / Mod Rozetini Güncelle (Genişlik Taşmasız & Yenileme İkonuna Yapışmasız)
 function renderApiStatusBadge() {
     const badge = document.getElementById('apiStatusBadge');
     const dot = document.getElementById('apiStatusDot');
     const text = document.getElementById('apiStatusText');
     const cityObj = getCityById(state.selectedCity);
+    const baseBadge = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold min-w-0 max-w-[calc(100%-34px)] overflow-hidden';
 
     if (state.apiStatus === 'loading') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+        badge.className = `${baseBadge} bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700`;
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0';
         text.textContent = `${cityObj.name} • ${t('api_loading')}`;
     } else if (state.apiStatus === 'live') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        badge.className = `${baseBadge} bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20`;
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0';
         text.textContent = `${cityObj.name} • ${t('api_live')}`;
     } else if (state.apiStatus === 'cached') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20';
-        dot.className = 'w-2 h-2 rounded-full bg-teal-500';
+        badge.className = `${baseBadge} bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20`;
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0';
         text.textContent = `${cityObj.name} • ${t('api_cached')}`;
     } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        badge.className = `${baseBadge} bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20`;
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0';
         text.textContent = `${cityObj.name} • ${t('api_offline')}`;
     }
 }
@@ -2796,6 +2849,7 @@ function renderStats() {
     document.getElementById('statPerfectDays').textContent = t('stat_unit_day', { count: perfectDays });
     document.getElementById('statWeeklyRate').textContent = `%${weeklyRate}`;
     document.getElementById('streakCount').textContent = t('streak_days', { count: streak });
+    saveBootSnapshot();
 }
 
 // Tarih Değiştirme
@@ -2908,7 +2962,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=51', { updateViaCache: 'none' })
+            .register('./sw.js?v=52', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);

@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=51">
+    <link rel="manifest" href="manifest.json?v=52">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=51">
+    <link rel="stylesheet" href="style.css?v=52">
     <!-- Leaflet.js Harita Kütüphanesi (Yakındaki Camiler İçin) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
@@ -81,24 +81,52 @@
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-[100svh] w-full max-w-full selection:bg-emerald-500 selection:text-white">
 
+    <!-- İlk Açılış / Önbellek Bekleme Yükleme Ekranı (Önbellek Doluysa Senkron Olarak Gizlenir) -->
+    <div id="appBootSplash" role="status" aria-live="polite"
+        style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#064e3b 0%,#047857 60%,#059669 100%);color:#ffffff;font-family:Inter,system-ui,-apple-system,sans-serif;transition:opacity 200ms ease-out;">
+        <img src="logo.png?v=2" alt="BakVakitGeldi"
+            style="width:76px;height:76px;border-radius:18px;background:#ffffff;padding:4px;box-shadow:0 12px 28px rgba(0,0,0,0.28);object-fit:cover;" />
+        <div style="text-align:center;">
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;">BakVakitGeldi</div>
+            <div style="font-size:13px;font-weight:500;color:#d1fae5;margin-top:4px;">Namaz vakitleri hazırlanıyor...</div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('nurvakit_theme_v1') === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
+                if (localStorage.getItem('bakvakitgeldi_font_size_v1') === 'large') {
+                    document.documentElement.classList.add('font-large');
+                }
+                var hasBoot = Boolean(localStorage.getItem('bakvakitgeldi_boot_snapshot_v1') || localStorage.getItem('nurvakit_timings_cache_v1'));
+                var splash = document.getElementById('appBootSplash');
+                if (hasBoot && splash) {
+                    splash.style.display = 'none';
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <!-- Bildirim / Uyarı Toast Alanı (Mobil & Safe-Area Korumalı) -->
     <div id="toastContainer" class="app-toast-container fixed inset-x-3 sm:left-auto sm:right-5 z-50 flex flex-col gap-2 sm:w-full sm:max-w-sm pointer-events-none"></div>
 
     <!-- Üst Sabit Bar (Sol Üst ☰ Menü Butonu + Kompakt Başlık & Dil/Şehir Seçimi) -->
-    <header class="app-header w-full max-w-full overflow-x-hidden bg-white/[0.98] dark:bg-slate-900/[0.98] border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-        <div id="appHeaderTopBar" class="max-w-3xl w-full mx-auto px-2 sm:px-5 py-1.5 flex flex-col">
-            <!-- 1. Satır: 400px Altında Sadece ☰ İkonlu Menü | Merkez Logo (w-6 h-6, text-sm) | w-7 h-7 & gap-1 Sağ 4 İkon -->
-            <div class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-2 w-full min-w-0">
+    <header class="app-header w-full max-w-full overflow-hidden bg-white/[0.98] dark:bg-slate-900/[0.98] border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+        <div id="appHeaderTopBar" class="max-w-3xl w-full mx-auto px-2 sm:px-5 py-1.5 flex flex-col overflow-hidden">
+            <!-- 1. Satır: 420px Altında Sadece ☰ İkonlu Menü | Merkez Logo (w-6 h-6, text-sm) | w-7 h-7 & gap-1 Sağ 4 İkon -->
+            <div id="appHeaderRow1" class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2 w-full min-w-0">
                 <button id="openDrawerBtn" type="button" aria-label="Menüyü Aç" aria-expanded="false" aria-controls="appDrawer"
-                    class="justify-self-start px-2.5 py-1.5 min-[400px]:px-3 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer">
+                    class="justify-self-start px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer">
                     <i data-lucide="menu" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
-                    <span class="hidden min-[400px]:inline" data-i18n="menu_btn">Menü</span>
+                    <span id="drawerMenuBtnLabel" class="hidden min-[420px]:inline" data-i18n="menu_btn">Menü</span>
                 </button>
 
-                <div class="flex items-center justify-center gap-1.5 mx-2 min-w-0 justify-self-center">
+                <div id="appHeaderLogoWrap" class="flex items-center justify-center gap-1.5 mx-1.5 sm:mx-2 min-w-0 justify-self-center">
                     <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg object-cover shadow-sm border border-emerald-500/30 bg-white shrink-0" />
                     <div class="flex items-baseline gap-1.5 whitespace-nowrap min-w-0">
-                        <h1 class="font-extrabold text-sm sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+                        <h1 class="font-extrabold text-[14px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
                             <span class="bg-gradient-to-r from-emerald-500 via-teal-500 to-teal-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-500 bg-clip-text text-transparent">Bak</span><span class="text-slate-800 dark:text-white">VakitGeldi</span>
                         </h1>
                         <p class="hidden md:inline text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="header_subtitle">Namaz &amp; Kaza Takibi</p>
@@ -106,7 +134,7 @@
                 </div>
 
                 <!-- Sağ Kontroller: Sabit w-7 h-7 & gap-1 Kompakt 4 İkon -->
-                <div class="flex items-center gap-1 shrink-0 justify-self-end">
+                <div id="appHeaderRightActions" class="flex items-center gap-1 shrink-0 justify-self-end">
                     <button id="headerLocateBtn" type="button" title="Konumumu Bul (GPS ile Şehrimi Otomatik Ayarla)" aria-label="Konumumu Bul"
                         class="w-7 h-7 sm:w-8 sm:h-8 lg:w-auto lg:px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0 flex items-center justify-center gap-1 cursor-pointer">
                         <i data-lucide="locate-fixed" class="w-3.5 h-3.5 shrink-0"></i>
@@ -390,7 +418,7 @@
                     <div class="flex items-center gap-1.5 pl-2.5 border-l border-slate-200/80 dark:border-slate-800 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
                         <i data-lucide="clock" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                         <span class="hidden sm:inline" data-i18n="local_time_label">Yerel Saat:</span>
-                        <span id="liveClock" class="font-mono font-bold text-slate-900 dark:text-white">--:--:--</span>
+                        <span id="liveClock" class="font-mono font-bold text-slate-900 dark:text-white"></span>
                     </div>
                 </div>
 
@@ -402,10 +430,10 @@
                         </p>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span id="currentVakitName" class="text-base sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight leading-tight">
-                                --
+                                
                             </span>
                             <span id="currentVakitWindow" class="text-[10px] sm:text-xs font-mono font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                                --:-- - --:--
+                                
                             </span>
                         </div>
                         <p id="currentVakitHint" class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug" data-i18n="calculating_vakit">
@@ -419,7 +447,7 @@
                             <span id="nextVakitLabel" data-i18n="next_vakit_label" class="truncate">Sonraki Vakte Kalan</span>
                         </div>
                         <div id="countdownDisplay" class="font-mono text-sm sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-0.5 leading-tight whitespace-nowrap">
-                            -- sa -- dk -- sn
+                            
                         </div>
                         <div class="w-full bg-slate-200 dark:bg-slate-800 h-1 rounded-full overflow-hidden mt-1.5">
                             <div id="vakitTimeProgress" class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
@@ -441,7 +469,7 @@
                             Bugün
                         </span>
                         <h2 id="selectedDateFormatted" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                            28 Ara 2026
+                            
                         </h2>
                     </div>
 
@@ -495,19 +523,19 @@
             <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5 w-full overflow-hidden">
                 <div class="bg-white dark:bg-slate-900 p-2 sm:p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm text-center sm:text-left min-w-0">
                     <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap" data-i18n="stat_total_prayed">Toplam</p>
-                    <p id="statTotalPrayed" class="text-xs sm:text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">0</p>
+                    <p id="statTotalPrayed" class="text-xs sm:text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">-</p>
                 </div>
                 <div class="bg-white dark:bg-slate-900 p-2 sm:p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm text-center sm:text-left min-w-0">
                     <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap" data-i18n="stat_perfect_days">Tam Gün</p>
-                    <p id="statPerfectDays" class="text-xs sm:text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate">0</p>
+                    <p id="statPerfectDays" class="text-xs sm:text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate">-</p>
                 </div>
                 <div class="bg-white dark:bg-slate-900 p-2 sm:p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm text-center sm:text-left min-w-0">
                     <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap" data-i18n="stat_weekly_rate">Son 7 Gün</p>
-                    <p id="statWeeklyRate" class="text-xs sm:text-base font-bold text-teal-600 dark:text-teal-400 mt-0.5 truncate">%0</p>
+                    <p id="statWeeklyRate" class="text-xs sm:text-base font-bold text-teal-600 dark:text-teal-400 mt-0.5 truncate">-</p>
                 </div>
                 <div class="bg-white dark:bg-slate-900 p-2 sm:p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-sm text-center sm:text-left min-w-0">
                     <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap" data-i18n="stat_total_kaza">Kaza</p>
-                    <p id="statTotalKaza" class="text-xs sm:text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5 truncate">0</p>
+                    <p id="statTotalKaza" class="text-xs sm:text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5 truncate">-</p>
                 </div>
             </div>
         </section>
@@ -1822,9 +1850,63 @@
         </div>
     </div>
 
+    <!-- Anında Önbellek Hidratörü (Açılışta --:-- / 28 Ara 2026 / 0 Görünmesini Engeller) -->
+    <script>
+        (function () {
+            try {
+                var now = new Date();
+                var clockEl = document.getElementById('liveClock');
+                if (clockEl) {
+                    clockEl.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+                }
+                var dateEl = document.getElementById('selectedDateFormatted');
+                if (dateEl) {
+                    var lang = localStorage.getItem('bakvakitgeldi_lang_v1') || 'tr';
+                    var loc = lang === 'en' ? 'en-US' : lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr-FR' : 'tr-TR';
+                    dateEl.textContent = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', weekday: 'short' }).format(now);
+                }
+                var rawSnap = localStorage.getItem('bakvakitgeldi_boot_snapshot_v1');
+                if (rawSnap) {
+                    var snap = JSON.parse(rawSnap);
+                    if (snap && snap.stats) {
+                        if (snap.stats.totalPrayed) document.getElementById('statTotalPrayed').textContent = snap.stats.totalPrayed;
+                        if (snap.stats.perfectDays) document.getElementById('statPerfectDays').textContent = snap.stats.perfectDays;
+                        if (snap.stats.weeklyRate) document.getElementById('statWeeklyRate').textContent = snap.stats.weeklyRate;
+                        if (snap.stats.totalKaza) document.getElementById('statTotalKaza').textContent = snap.stats.totalKaza;
+                        if (snap.stats.streak) document.getElementById('streakCount').textContent = snap.stats.streak;
+                    }
+                    if (snap && snap.cityName) {
+                        var statusTxt = document.getElementById('apiStatusText');
+                        if (statusTxt) statusTxt.textContent = snap.cityName;
+                    }
+                    if (snap && snap.timings) {
+                        var g = document.getElementById('sixTimingsGrid');
+                        if (g) {
+                            var ks = [['imsak', 'İmsak'], ['gunes', 'Güneş'], ['ogle', 'Öğle'], ['ikindi', 'İkindi'], ['aksam', 'Akşam'], ['yatsi', 'Yatsı']];
+                            g.innerHTML = ks.map(function (it) {
+                                var val = snap.timings[it[0]] || '';
+                                return '<div class="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 text-center min-w-0">'
+                                    + '<p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">' + it[1] + '</p>'
+                                    + '<p class="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-0.5">' + val + '</p>'
+                                    + '</div>';
+                            }).join('');
+                        }
+                    }
+                }
+                setTimeout(function () {
+                    var sp = document.getElementById('appBootSplash');
+                    if (sp && sp.style.display !== 'none') {
+                        sp.style.opacity = '0';
+                        setTimeout(function () { sp.style.display = 'none'; }, 220);
+                    }
+                }, 4000);
+            } catch (e) {}
+        })();
+    </script>
+
     <!-- Çoklu Dil Sözlüğü & Uygulama Scripti -->
-    <script src="i18n.js?v=51"></script>
-    <script src="app.js?v=51"></script>
+    <script src="i18n.js?v=52"></script>
+    <script src="app.js?v=52"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';
