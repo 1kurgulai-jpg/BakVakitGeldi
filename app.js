@@ -2550,21 +2550,21 @@ function renderPrayerList(changedPrayerId = null) {
         }`;
 
         card.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 sm:gap-2.5 select-none min-w-0 flex-1">
-                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-1.5 sm:gap-2.5 select-none min-w-0 flex-1">
+                    <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                         isPrayed
                             ? 'bg-emerald-500 text-white shadow-sm'
                             : isMissed
                             ? 'bg-rose-600 text-white shadow-sm'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }">
-                        <i data-lucide="${isPrayed ? 'check-circle-2' : isMissed ? 'x-circle' : prayer.icon}" class="w-4 h-4"></i>
+                        <i data-lucide="${isPrayed ? 'check-circle-2' : isMissed ? 'x-circle' : prayer.icon}" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                     </div>
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 min-w-0 flex-nowrap">
-                            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate min-w-0 ${
+                            <h4 class="font-bold text-[13px] sm:text-sm leading-tight whitespace-nowrap ${
                                 isPrayed
                                     ? 'text-emerald-950 dark:text-emerald-200'
                                     : isMissed
@@ -2626,14 +2626,14 @@ function renderPrayerList(changedPrayerId = null) {
                         data-prayer-decision="prayed"
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isPrayed}"
-                        class="px-2 sm:px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all active:scale-95 ${
+                        class="px-2 sm:px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 ${
                             isExplicitPrayed
                                 ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400/70'
                                 : isDefaultPrayed
                                 ? 'bg-emerald-500/90 hover:bg-emerald-600 text-white shadow-sm'
                                 : 'bg-slate-100 hover:bg-emerald-500 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-500 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
-                        <i data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
+                        <i data-lucide="check" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
                         <span>${t('btn_prayed')}</span>
                     </button>
 
@@ -2641,12 +2641,12 @@ function renderPrayerList(changedPrayerId = null) {
                         data-prayer-decision="missed"
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isMissed}"
-                        class="px-2 sm:px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 transition-all active:scale-95 ${
+                        class="px-2 sm:px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center justify-center gap-0.5 sm:gap-1 transition-all active:scale-95 ${
                             isMissed
                                 ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm ring-1 ring-rose-400/70'
                                 : 'bg-slate-100 hover:bg-rose-600 hover:text-white dark:bg-slate-800 dark:hover:bg-rose-600 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
                         }">
-                        <i data-lucide="x" class="w-3.5 h-3.5 shrink-0"></i>
+                        <i data-lucide="x" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
                         <span>${t('btn_missed')}</span>
                     </button>
                 </div>
@@ -2909,7 +2909,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=48', { updateViaCache: 'none' })
+            .register('./sw.js?v=49', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);

@@ -103,6 +103,26 @@ html.font-large #apiStatusText {
     font-size: 12px !important;
 }
 
+/* Büyük Yazı Modu: 5 Vakit Satırlarında Namaz Adı Kesilmesin & Butonlar Taşmasın */
+html.font-large #prayerList [data-prayer-decision] {
+    font-size: 12px !important;
+    padding: 0.35rem 0.5rem !important;
+}
+
+html.font-large #prayerList h4 {
+    font-size: 14.5px !important;
+}
+
+@media (min-width: 640px) {
+    html.font-large #prayerList h4 {
+        font-size: 16px !important;
+    }
+    html.font-large #prayerList [data-prayer-decision] {
+        font-size: 13px !important;
+        padding: 0.375rem 0.625rem !important;
+    }
+}
+
 /* Açık temada orta yaş ve üzeri kullanıcılar için yüksek kontrastlı koyu antrasit tonu (#374151) */
 html:not(.dark) body {
     color: #1f2937;
