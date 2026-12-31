@@ -48,7 +48,9 @@ const STORAGE_KEYS = {
     KAZA_ORUCU: 'bakvakitgeldi_kaza_orucu_v1',
     IMSAKIYE_CACHE: 'bakvakitgeldi_imsakiye_cache_v1',
     MOSQUES_CACHE: 'bakvakitgeldi_mosques_cache_v1',
-    LANG: 'bakvakitgeldi_lang_v1'
+    LANG: 'bakvakitgeldi_lang_v1',
+    FONT_SIZE: 'bakvakitgeldi_font_size_v1',
+    AUTO_NIGHT_MODE: 'bakvakitgeldi_auto_night_v1'
 };
 
 // Firebase Firestore Bulut Yapılandırması (Varsayılan 공용 Firestore REST & Çok Katmanlı Bulut Yedekleme)
@@ -456,6 +458,10 @@ function initDeviceUuid() {
         // ignore
     }
 
+    const drawerUuidEl = document.getElementById('drawerDeviceUuid');
+    if (drawerUuidEl) {
+        drawerUuidEl.textContent = uuid;
+    }
     const footerUuidEl = document.getElementById('footerDeviceUuid');
     if (footerUuidEl) {
         footerUuidEl.textContent = uuid;
@@ -474,10 +480,11 @@ function updateCloudStatusUI(status, customMessage = null) {
     } else if (status === 'synced') {
         if (textEl) textEl.textContent = t('cloud_synced');
         if (subtextEl) {
-            subtextEl.textContent = customMessage || `${t('cloud_synced')} (${new Date().toLocaleTimeString(getAppLocale())})`;
+            subtextEl.textContent = customMessage || t('cloud_card_sub');
         }
     } else {
         if (textEl) textEl.textContent = t('cloud_active');
+        if (subtextEl) subtextEl.textContent = t('cloud_card_sub');
     }
 }
 
@@ -2025,6 +2032,9 @@ function updateLiveClockAndCountdown() {
     // Ezan vakti girdi mi kontrol et
     checkPrayerTimeNotificationTrigger(now);
 
+    // Otomatik Gece Modu (20:00 - 06:00) saat kontrolü
+    applyAutoNightIfDue(now);
+
     const timings = state.todayTimings;
     if (!timings) return;
 
@@ -2276,20 +2286,120 @@ function getCompletedCountForDate(dateKey) {
     return PRAYERS.reduce((acc, p) => acc + (record.prayers[p.id] ? 1 : 0), 0);
 }
 
+// Yazı Boyutu (Normal | Büyük / A- A+) & Otomatik Gece Modu (20:00 - 06:00) Yönetimi
+const autoNightState = {
+    enabled: false,
+    manualOverridePeriod: null
+};
+
+function isAutoNightHours(dateObj = new Date()) {
+    const h = dateObj.getHours();
+    return h >= 20 || h < 6;
+}
+
+function initFontSize() {
+    let saved = 'normal';
+    try {
+        saved = localStorage.getItem(STORAGE_KEYS.FONT_SIZE) === 'large' ? 'large' : 'normal';
+    } catch (e) {}
+    setFontSize(saved, false);
+}
+
+function setFontSize(size, persist = true) {
+    const isLarge = size === 'large';
+    document.documentElement.classList.toggle('font-large', isLarge);
+    if (persist) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, isLarge ? 'large' : 'normal');
+        } catch (e) {}
+    }
+
+    const normalBtn = document.getElementById('fontSizeNormalBtn');
+    const largeBtn = document.getElementById('fontSizeLargeBtn');
+    const activeCls = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-sm';
+    const inactiveCls = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+
+    if (normalBtn) normalBtn.className = isLarge ? inactiveCls : activeCls;
+    if (largeBtn) largeBtn.className = isLarge ? activeCls : inactiveCls;
+}
+
+function syncAutoNightSwitchUI() {
+    const btn = document.getElementById('autoNightModeToggle');
+    const knob = document.getElementById('autoNightModeKnob');
+    if (!btn || !knob) return;
+
+    const on = Boolean(autoNightState.enabled);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    btn.className = on
+        ? 'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-emerald-600 transition-colors cursor-pointer'
+        : 'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-slate-300 dark:bg-slate-700 transition-colors cursor-pointer';
+    knob.className = on
+        ? 'inline-block h-4 w-4 translate-x-6 rounded-full bg-white shadow transition-transform'
+        : 'inline-block h-4 w-4 translate-x-1 rounded-full bg-white shadow transition-transform';
+}
+
+function applyThemeClass(isDark, persistTheme = false) {
+    document.documentElement.classList.toggle('dark', isDark);
+    updateThemeIcons(isDark);
+    if (persistTheme) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+        } catch (e) {}
+    }
+}
+
+function applyAutoNightIfDue(dateObj = new Date()) {
+    if (!autoNightState.enabled) return;
+    const period = isAutoNightHours(dateObj) ? 'night' : 'day';
+    if (autoNightState.manualOverridePeriod === period) return;
+    autoNightState.manualOverridePeriod = null;
+
+    const shouldBeDark = period === 'night';
+    const currentlyDark = document.documentElement.classList.contains('dark');
+    if (currentlyDark !== shouldBeDark) {
+        applyThemeClass(shouldBeDark, false);
+    }
+}
+
+function initAutoNightMode() {
+    try {
+        autoNightState.enabled = localStorage.getItem(STORAGE_KEYS.AUTO_NIGHT_MODE) === '1';
+    } catch (e) {
+        autoNightState.enabled = false;
+    }
+    autoNightState.manualOverridePeriod = null;
+    syncAutoNightSwitchUI();
+}
+
+function setAutoNightMode(enabled) {
+    autoNightState.enabled = Boolean(enabled);
+    autoNightState.manualOverridePeriod = null;
+    try {
+        localStorage.setItem(STORAGE_KEYS.AUTO_NIGHT_MODE, autoNightState.enabled ? '1' : '0');
+    } catch (e) {}
+    syncAutoNightSwitchUI();
+    if (autoNightState.enabled) {
+        applyAutoNightIfDue(new Date());
+    }
+}
+
 // Tema Yönetimi
 function initTheme() {
     const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
 
-    document.documentElement.classList.toggle('dark', isDark);
-    updateThemeIcons(isDark);
+    applyThemeClass(isDark, false);
+    initAutoNightMode();
+    applyAutoNightIfDue(new Date());
 }
 
 function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark');
-    localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
-    updateThemeIcons(isDark);
+    const isDark = !document.documentElement.classList.contains('dark');
+    if (autoNightState.enabled) {
+        autoNightState.manualOverridePeriod = isAutoNightHours(new Date()) ? 'night' : 'day';
+    }
+    applyThemeClass(isDark, true);
 }
 
 function updateThemeIcons(isDark) {
@@ -2799,7 +2909,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=46', { updateViaCache: 'none' })
+            .register('./sw.js?v=47', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -3112,10 +3222,50 @@ const SURAHS_AND_DUAS = [
         arabic: 'اَللّٰهُمَّ اِنَّا نَسْتَع۪ينُكَ وَنَسْتَغْفِرُكَ وَنَسْتَهْد۪يكَ وَنُؤْمِنُ بِكَ وَنَتُوبُ اِلَيْكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْن۪ي عَلَيْكَ الْخَيْرَ كُلَّهُ نَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ ❖ اَللّٰهُمَّ اِيَّاكَ نَعْبُدُ وَلَكَ نُصَلّ۪ي وَنَسْجُدُ وَاِلَيْكَ نَسْعٰى وَنَحْفِدُ نَرْجُو رَحْمَتَكَ وَنَخْشٰى عَذَابَكَ اِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ',
         pronunciation: 'Allâhümme innâ nesteînüke ve nestağfirüke ve nestehdîk. Ve nü’minü bike ve netûbü ileyk. Ve netevekkelü aleyke ve nüsnî aleykel-hayra küllehû neşkürüke ve lâ nekfürük. Ve nahleu ve netrükü men yefcürük. ❖ Allâhümme iyyâke na’büdü ve leke nusallî ve nescüd. Ve ileyke nes’â ve nahfid. Nercû rahmeteke ve nahşâ azâbek. İnne azâbeke bil-küffâri mülhık.',
         meaning: 'Allah’ım! Senden yardım isteriz, günahlarımızı bağışlamanı isteriz, razı olduğun şeylere hidayet etmeni isteriz. Sana inanırız, sana tövbe ederiz. Sana güveniriz. Bize verdiğin bütün nimetleri bilerek seni hayır ile överiz. Sana şükrederiz. Hiçbir nimetini inkâr etmez ve onları başkalarından bilmeyiz. Nimetlerini inkâr eden ve sana karşı geleni bırakırız. ❖ Allah’ım! Biz yalnız sana kulluk ederiz. Namazı yalnız senin için kılarız, ancak sana secde ederiz. Yalnız sana koşar ve sana yaklaştıracak şeyleri kazanmaya çalışırız. İbadetlerini sevinçle yaparız. Rahmetinin devamını ve çoğalmasını dileriz. Azabından korkarız, şüphesiz senin azabın kâfirlere ve inançsızlara ulaşır.'
+    },
+    {
+        id: 'sifa-duasi',
+        type: 'dua',
+        title: 'Şifa Duası (Hastalık ve Rahatsızlık İçin)',
+        badge: 'Günlük Dua • Şifa',
+        info: 'Peygamber Efendimiz’in (s.a.v.) hastalar ve rahatsızlık hissedenler için okuduğu sahih şifa duasıdır.',
+        arabic: 'اَللّٰهُمَّ رَبَّ النَّاسِ أَذْهِبِ الْبَأْسَ وَاشْفِ أَنْتَ الشَّافِي لَا شِفَاءَ إِلَّا شِفَاؤُكَ شِفَاءً لَا يُغَادِرُ سَقَمًا',
+        pronunciation: 'Allâhümme Rabben-nâs, ezhibil-be’se veşfi, ente’ş-Şâfî, lâ şifâe illâ şifâük, şifâen lâ yüğâdiru sekamâ.',
+        meaning: 'Ey insanların Rabbi olan Allah’ım! Sıkıntıyı ve hastalığı gider, şifa ver. Şifa veren ancak Sensin. Senin vereceğin şifadan başka şifa yoktur. Öyle bir şifa ver ki geride hiçbir hastalık ve iz bırakmasın.'
+    },
+    {
+        id: 'bereket-duasi',
+        type: 'dua',
+        title: 'Bereket ve Helal Rızık Duası',
+        badge: 'Günlük Dua • Rızık & Bereket',
+        info: 'Helal kazanç, borçtan kurtulma ve haneye bereket gelmesi için okunan nebevi duadır.',
+        arabic: 'اَللّٰهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ',
+        pronunciation: 'Allâhümmekfinî bi-halâlike an harâmike ve ağninî bi-fadlike ammen sivâk.',
+        meaning: 'Allah’ım! Helal kıldığın rızıklarla bana yetinmeyi nasip eyle ve beni harama muhtaç bırakma. Lütfun ve kereminle beni Senden başkasına muhtaç etme.'
+    },
+    {
+        id: 'nazar-duasi',
+        type: 'dua',
+        title: 'Nazar Duası (Kötü Gözden Korunma)',
+        badge: 'Günlük Dua • Kalem 51–52 & Korunma',
+        info: 'Kötü gözden, nazardan ve hasetten Allah’a sığınmak için okunan ayet ve nebevi sığınma duasıdır.',
+        arabic: 'وَإِنْ يَكَادُ الَّذِينَ كَفَرُوا لَيُزْلِقُونَكَ بِأَبْصَارِهِمْ لَمَّا سَمِعُوا الذِّكْرَ وَيَقُولُونَ إِنَّهُ لَمَجْنُونٌ ﴿٥١﴾ وَمَا هُوَ إِلَّا ذِكْرٌ لِلْعَالَمِينَ ﴿٥٢﴾ ❖ أَعُوذُ بِكَلِمَاتِ اللّٰهِ التَّامَّةِ مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ وَمِنْ كُلِّ عَيْنٍ لَامَّةٍ',
+        pronunciation: 'Ve in yekâdüllezîne keferû leyüzlikûneke bi-ebsârihim lemmâ semi’uz-zikra ve yekûlûne innehû lemecnûn. Ve mâ hüve illâ zikrun lil-âlemîn. ❖ Eûzü bi-kelimâtillâhit-tâmmeti min külli şeytânin ve hâmmetin ve min külli aynin lâmmeh.',
+        meaning: 'O inkâr edenler Kur’an’ı işittikleri zaman, neredeyse seni gözleriyle devireceklerdi ve "O mutlaka mecnundur" diyorlardı. Hâlbuki O (Kur’an), bütün âlemler için ancak bir öğüttür. ❖ Her türlü şeytandan, zararlı haşerattan ve kem gözlerden (nazardan) Allah’ın eksiksiz kelimelerine sığınırım.'
+    },
+    {
+        id: 'sabah-aksam-duasi',
+        type: 'dua',
+        title: 'Sabah – Akşam Korunma Duası',
+        badge: 'Günlük Dua • Sabah & Akşam (3 Defa)',
+        info: 'Sabah ve akşam üçer defa okunduğunda kulun her türlü bela ve afetten korunmasına vesile olan duadır.',
+        arabic: 'بِسْمِ اللّٰهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
+        pronunciation: 'Bismillâhillezî lâ yedurru measmihî şey’ün fil-ardı ve lâ fis-semâi ve hüves-semîul-alîm.',
+        meaning: 'İsmi anıldığında yerde ve gökte hiçbir şeyin zarar veremeyeceği Allah’ın adıyla. O, her şeyi işiten ve her şeyi hakkıyla bilendir.'
     }
 ];
 
-let activeSurahFilter = 'all';
+let activeSurahFilter = 'sure';
 let activeSurahSearch = '';
 let expandedSurahId = 'fatiha'; // İlk açılışta Fatiha Suresi açık gelsin
 
@@ -3535,33 +3685,33 @@ function renderSurahList() {
                         : ''
                 }
 
-                <!-- Arapça Metin Kartı -->
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 mb-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">${t('surah_arabic_lbl')}</span>
-                        <span class="text-[10px] text-slate-400 break-words">${item.info}</span>
+                <!-- Arapça Metin Kartı (22px–26px Ferah Satır Aralıklı) -->
+                <div class="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">${t('surah_arabic_lbl')}</span>
+                        <span class="text-xs text-slate-600 dark:text-slate-400 break-words">${item.info}</span>
                     </div>
-                    <p dir="rtl" lang="ar" class="font-arabic text-xl sm:text-2xl leading-[2.0] text-right text-slate-900 dark:text-slate-100 break-words">
+                    <p dir="rtl" lang="ar" class="font-arabic surah-arabic-text text-right text-slate-900 dark:text-slate-100 break-words">
                         ${item.arabic}
                     </p>
                 </div>
 
                 <!-- Türkçe Okunuşu -->
-                <div class="p-2.5 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/30 border border-emerald-500/20 overflow-hidden">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-0.5">
+                <div class="p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-950/30 border border-emerald-500/20 overflow-hidden">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
                         ${t('surah_pron_lbl')}
                     </span>
-                    <p class="text-xs font-medium text-slate-800 dark:text-slate-200 leading-relaxed italic break-words">
+                    <p class="text-[15px] font-medium text-slate-800 dark:text-slate-200 leading-relaxed italic break-words">
                         "${item.pronunciation}"
                     </p>
                 </div>
 
                 <!-- Türkçe Meali / Anlamı -->
-                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                         ${t('surah_meaning_lbl')}
                     </span>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+                    <p class="text-[15px] text-slate-800 dark:text-slate-200 leading-relaxed break-words">
                         ${item.meaning}
                     </p>
                 </div>
@@ -5242,66 +5392,193 @@ function resetSpecialDuaCount() {
 }
 
 // ============================================================================
-// 11. SEKME GEÇİŞLERİ VE TÜM ARAYÜZ BAĞLANTILARI
+// 11. SOL YANDAN AÇILIR MENÜ (DRAWER), NAMAZ & ABDEST REHBERİ VE SEKME GEÇİŞLERİ
 // ============================================================================
 
 const navMenuState = {
-    isCompact: false,
-    lockedCompactByTab: false,
-    activeTab: 'daily'
+    activeTab: 'daily',
+    drawerOpen: false
 };
 
-function scrollActiveTabIntoCompactStrip() {
-    const bar = document.getElementById('mainTabsBar');
-    if (!bar || !navMenuState.isCompact) return;
-    const activeBtn = bar.querySelector('[data-tab-active="1"]');
-    if (!activeBtn) return;
-    const targetLeft = activeBtn.offsetLeft - (bar.clientWidth / 2) + (activeBtn.offsetWidth / 2);
-    bar.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-}
+let activePrayerGuideTab = 'abdest';
 
-function setNavMenuCompact(compact, options = {}) {
-    const { showToggle = true } = options;
-    const bar = document.getElementById('mainTabsBar');
-    const toggleBtn = document.getElementById('toggleAllModulesBtn');
-    const toggleText = document.getElementById('toggleAllModulesText');
-    const container = document.getElementById('navStripContainer');
-    if (!bar) return;
-
-    navMenuState.isCompact = Boolean(compact);
-    bar.classList.toggle('is-compact', navMenuState.isCompact);
-    bar.classList.toggle('is-expanded', !navMenuState.isCompact);
-
-    if (container && toggleBtn) {
-        const rowWrap = toggleBtn.parentElement;
-        if (navMenuState.isCompact) {
-            rowWrap.className = 'flex items-center gap-1.5 min-w-0';
-            toggleBtn.classList.remove('hidden');
-            toggleBtn.classList.add('inline-flex');
-            toggleBtn.setAttribute('aria-expanded', 'false');
-            if (toggleText) toggleText.textContent = t('all_modules_open');
-        } else {
-            rowWrap.className = 'flex flex-col gap-1 min-w-0';
-            if (showToggle && (navMenuState.lockedCompactByTab || window.scrollY > 40)) {
-                toggleBtn.classList.remove('hidden');
-                toggleBtn.classList.add('inline-flex', 'self-end');
-                toggleBtn.setAttribute('aria-expanded', 'true');
-                if (toggleText) toggleText.textContent = t('all_modules_close');
-            } else {
-                toggleBtn.classList.add('hidden');
-                toggleBtn.classList.remove('inline-flex', 'self-end');
-                toggleBtn.setAttribute('aria-expanded', 'true');
-            }
+const PRAYER_GUIDE_DATA = {
+    abdest: [
+        {
+            badge: 'Abdest',
+            title: 'Abdestin Farzları (4 Farz)',
+            steps: [
+                'Yüzü yıkamak (Saç bitiminden çene altına ve kulak yumuşaklarına kadar).',
+                'Kolları dirseklerle beraber yıkamak (Kuruluk kalmayacak şekilde).',
+                'Başın en az dörtte birini (ıslak el ile) mesh etmek.',
+                'Ayakları topuk kemikleriyle beraber yıkamak.'
+            ]
+        },
+        {
+            badge: 'Abdest',
+            title: 'Adım Adım Abdest Alınışı',
+            steps: [
+                'Niyet & Besmele: "Niyet ettim Allah rızası için abdest almaya" diyerek "Eûzü billâhimineş-şeytânirracîm, Bismillâhirrahmânirrahîm" okunur.',
+                'Elleri Yıkamak: Bileklere kadar eller parmak araları ovularak 3 kez yıkanır.',
+                'Ağza Su Vermek (Mazmaza): Sağ avuç ile ağza 3 kez su alınıp çalkalanır.',
+                'Burna Su Vermek (İstinşak): Sağ el ile burna 3 kez su çekilip sol el ile sümkürülür.',
+                'Yüzü Yıkamak: Alından çene altına ve iki kulak arasına kadar yüz 3 kez yıkanır.',
+                'Kolları Yıkamak: Önce sağ, sonra sol kol dirseklerle beraber 3’er kez yıkanır.',
+                'Başı Mesh Etmek: İki el ıslatılıp sağ ve sol el ile başın üzeri bir kez mesh edilir.',
+                'Kulaklar ve Boyun: İşaret parmaklarıyla kulak içi, başparmaklarla kulak arkası mesh edilir; kalan ıslaklıklarla boyun mesh edilir.',
+                'Ayakları Yıkamak: Önce sağ, sonra sol ayak parmak araları temizlenerek topuklarla beraber 3’er kez yıkanır.'
+            ]
+        },
+        {
+            badge: 'Gusül',
+            title: 'Gusül (Boy) Abdesti — 3 Farz ve Yapılışı',
+            steps: [
+                'Guslün 3 Farzı: 1) Ağzı bol su ile yıkamak (mazmaza), 2) Burnu genze kadar yıkamak (istinşak), 3) İğne ucu kadar kuru yer kalmayacak şekilde bütün vücudu yıkamaktır.',
+                'Niyet ve Temizlik: "Niyet ettim Allah rızası için gusül abdesti almaya" diyerek Besmele çekilir; eller ve avret mahalli yıkanır.',
+                'Ağız ve Burun: Ağza 3 kez bol su alınıp boğaza kadar çalkalanır; burna 3 kez su çekilip temizlenir.',
+                'Namaz Abdesti: Normal bir namaz abdesti alınır.',
+                'Tüm Vücudu Yıkamak: Önce başa, sonra sağ omuza, ardından sol omuza 3’er kez su dökülerek göbek çukuru, kulak kıvrımları ve saç dipleri dahil her yer ovularak yıkanır.'
+            ]
+        },
+        {
+            badge: 'Teyemmüm',
+            title: 'Teyemmüm (Su Bulunmadığında veya Hastalıkta)',
+            steps: [
+                'Ne Zaman Yapılır? Abdest veya gusül için su bulunamadığında ya da suyu kullanmanın sağlığa zarar vereceği doktor/tecrübe ile bilindiğinde yapılır.',
+                'Teyemmümün 2 Farzı: 1) Niyet etmek, 2) İki elin içini temiz toprak cinsinden bir şeye (toprak, kum, taş, sıva) sürüp yüzü ve iki kolu dirseklere kadar mesh etmektir.',
+                '1. Adım (Niyet ve İlk Darp): Niyet edip Besmele çekildikten sonra eller temiz toprağa vurulup silkelenir ve avuç içleriyle bütün yüz mesh edilir.',
+                '2. Adım (İkinci Darp ve Kollar): Eller ikinci kez toprağa vurulup silkelenir; sol elin içiyle sağ kol (dirsekle beraber), sağ elin içiyle de sol kol mesh edilir.'
+            ]
         }
+    ],
+    namaz: [
+        {
+            badge: 'Rekat Cetveli',
+            title: '5 Vakit Namazın Rekatları',
+            steps: [
+                'Sabah Namazı (4 Rekat): 2 Rekat Sünnet + 2 Rekat Farz.',
+                'Öğle Namazı (10 Rekat): 4 İlk Sünnet + 4 Farz + 2 Son Sünnet.',
+                'İkindi Namazı (8 Rekat): 4 Sünnet + 4 Farz.',
+                'Akşam Namazı (5 Rekat): 3 Farz + 2 Sünnet.',
+                'Yatsı Namazı (10 + 3 = 13 Rekat): 4 İlk Sünnet + 4 Farz + 2 Son Sünnet + 3 Rekat Vitir (Vacip).'
+            ]
+        },
+        {
+            badge: 'Kılınış Rehberi',
+            title: 'Adım Adım Namaz Kılınışı (Niyetten Selama)',
+            steps: [
+                '1. Niyet: Abdestli olarak kıbleye dönülür; kılınacak vakte ve rekata kalben niyet edilir (Örn: "Niyet ettim Allah rızası için bugünkü öğle namazının farzını kılmaya").',
+                '2. İftitah Tekbiri & Sübhaneke: "Allâhü Ekber" diyerek eller kaldırılıp (erkekler kulak hizasına, hanımlar omuz hizasına) göbek/göğüs üzerinde bağlanır ve Sübhaneke okunur.',
+                '3. Kıyam (Fâtiha & Zamm-ı Sure): "Eûzü Besmele" çekilip Fâtiha Suresi okunur, ardından Kur’an’dan kısa bir sure veya en az 3 kısa ayet (Örn: İhlâs, Kevser) eklenir.',
+                '4. Rükû: "Allâhü Ekber" diyerek eğilinir, dizler kavranır ve 3 kez "Sübhâne Rabbiye’l-Azîm" denir. Doğrulurken "Semiallâhü limen hamideh", tam dikilince "Rabbenâ leke’l-hamd" söylenir.',
+                '5. Secde: "Allâhü Ekber" ile secdeye gidilir (alın, burun, eller, dizler ve ayak parmakları yere değecek şekilde); 3 kez "Sübhâne Rabbiye’l-A’lâ" denir. Doğrulup kısa süre oturulduktan (celse) sonra ikinci secdeye varılır.',
+                '6. İkinci Rekat ve İlk Oturuş (Ka’de-i Ûlâ): Ayağa kalkılıp sadece Besmele, Fâtiha ve sure okunur; aynı şekilde rükû ve iki secde yapılır. İkinci rekatın ardından oturulup "Ettahiyyâtü" okunur (4 rekatlı sünnetlerin bazılarında Salli-Bârik de eklenir).',
+                '7. Son Oturuş (Ka’de-i Âhire): Namazın son rekatındaki oturuşta sırasıyla "Ettahiyyâtü", "Allâhümme Salli", "Allâhümme Bârik" ve "Rabbenâ Âtinâ / Rabbenağfirlî" duaları okunur.',
+                '8. Selam: Önce baş sağa çevrilip "Esselâmü aleyküm ve rahmetullah", ardından sola çevrilip "Esselâmü aleyküm ve rahmetullah" denerek namaz tamamlanır.'
+            ]
+        }
+    ],
+    ozel: [
+        {
+            badge: '2 Rekat • Vacip',
+            title: 'Bayram Namazı Nasıl Kılınır?',
+            steps: [
+                'Ramazan ve Kurban Bayramı sabahı güneş doğup kerahet vakti çıktıktan sonra cemaatle 2 rekat kılınır.',
+                '1. Rekat: Niyet ve İftitah Tekbirinden sonra Sübhaneke okunur. İmamla birlikte eller 3 kez kulak hizasına kaldırılarak zait tekbirler alınır (ilk 2’de eller yanlara salınır, 3. tekbirde bağlanır). İmam Fâtiha ve zamm-ı sure okuyup rükû ve secdelere geçer.',
+                '2. Rekat: İmam önce Fâtiha ve sureyi okur. Rükûya gitmeden önce 3 kez daha zait tekbir alınır (3’ünde de eller yanlara salınır); 4. tekbir ile doğrudan rükûya eğilinir. Secdeler ve son oturuşun ardından selam verilir ve hutbe dinlenir.'
+            ]
+        },
+        {
+            badge: '4 Tekbir • Farz-ı Kifâye',
+            title: 'Cenaze Namazı Nasıl Kılınır?',
+            steps: [
+                'Cenaze namazında rükû ve secde yoktur; tamamen kıyam (ayakta durma) ve 4 tekbirden oluşur.',
+                '1. Tekbir: Niyet edilip "Allâhü Ekber" ile eller bağlanır ve "Sübhaneke" duası "ve celle senâük" ilavesiyle okunur.',
+                '2. Tekbir: Eller kaldırılmadan "Allâhü Ekber" denir ve "Allâhümme Salli – Allâhümme Bârik" duaları okunur.',
+                '3. Tekbir: Eller kaldırılmadan "Allâhü Ekber" denir ve Cenaze Duası (bilmiyorsa Rabbenâ Âtinâ veya Fatiha dua niyetine) okunur.',
+                '4. Tekbir & Selam: Eller kaldırılmadan "Allâhü Ekber" denir ve ardından sağa sola selam verilerek namaz bitirilir.'
+            ]
+        },
+        {
+            badge: '20 Rekat • Sünnet-i Müekkede',
+            title: 'Teravih Namazı Nasıl Kılınır?',
+            steps: [
+                'Ramazan ayına özel bir ibadettir; yatsı namazının son sünnetinden sonra, Vitir namazından önce kılınır.',
+                '20 rekat olarak (tercihen 2 rekatta bir selam verilerek 10 selamla veya 4 rekatta bir selamla) cemaatle ya da evde tek başına kılınabilir.',
+                'Her 2 rekatta bir normal sabah namazı sünneti gibi (Sübhaneke + Fâtiha + sure, rükû, secde, Tahiyyat, Salli-Bârik, Rabbenâ ve selam) kılınır; 4 rekatta bir kısa tesbihat veya salavat getirilir.'
+            ]
+        },
+        {
+            badge: '2–8 Rekat • Nafile',
+            title: 'Teheccüd (Gece) Namazı Nasıl Kılınır?',
+            steps: [
+                'Yatsı namazından sonra bir süre uyuyup gece yarısından imsak vaktine kadar olan zaman diliminde kalkılarak kılınan çok faziletli bir nafile namazdır.',
+                'En az 2 rekat, yaygın olarak 4, 6 veya 8 rekat şeklinde ikişer rekatta bir selam verilerek kılınır.',
+                'Kılınışı sabah namazının sünneti gibidir; kıyamda uzun süre veya bilinen sureler huşu içinde okunur, namaz sonrası dua ve istiğfar edilir.'
+            ]
+        }
+    ]
+};
+
+function renderPrayerGuideSection() {
+    const container = document.getElementById('prayerGuideContent');
+    if (!container) return;
+
+    const tabsWrap = document.getElementById('prayerGuideTabs');
+    if (tabsWrap) {
+        tabsWrap.querySelectorAll('[data-pg-tab]').forEach((btn) => {
+            const isActive = btn.getAttribute('data-pg-tab') === activePrayerGuideTab;
+            btn.className = isActive
+                ? 'px-2 py-2 rounded-lg text-xs sm:text-sm font-bold text-center transition cursor-pointer bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-sm'
+                : 'px-2 py-2 rounded-lg text-xs sm:text-sm font-semibold text-center transition cursor-pointer text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        });
     }
 
-    if (navMenuState.isCompact) {
-        window.requestAnimationFrame(scrollActiveTabIntoCompactStrip);
-    }
+    const cards = PRAYER_GUIDE_DATA[activePrayerGuideTab] || PRAYER_GUIDE_DATA.abdest;
+
+    container.innerHTML = cards.map((card) => {
+        const stepsHtml = card.steps.map((stepText, idx) => `
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/80">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                    ${idx + 1}
+                </span>
+                <p class="text-[15px] text-slate-800 dark:text-slate-200 leading-relaxed min-w-0">
+                    ${escapeHtmlSafe(stepText)}
+                </p>
+            </li>
+        `).join('');
+
+        return `
+            <article class="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3 sm:p-4 space-y-2.5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <h4 class="font-bold text-base text-slate-900 dark:text-white">${escapeHtmlSafe(card.title)}</h4>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                        ${escapeHtmlSafe(card.badge)}
+                    </span>
+                </div>
+                <ol class="space-y-2 list-none m-0 p-0">
+                    ${stepsHtml}
+                </ol>
+            </article>
+        `;
+    }).join('');
 }
 
-function switchMainTab(tabName, options = {}) {
-    const { collapseMenu = true } = options;
+function openDrawer() {
+    navMenuState.drawerOpen = true;
+    document.getElementById('appDrawer')?.classList.add('is-open');
+    document.getElementById('appDrawerOverlay')?.classList.add('is-open');
+    document.getElementById('openDrawerBtn')?.setAttribute('aria-expanded', 'true');
+}
+
+function closeDrawer() {
+    navMenuState.drawerOpen = false;
+    document.getElementById('appDrawer')?.classList.remove('is-open');
+    document.getElementById('appDrawerOverlay')?.classList.remove('is-open');
+    document.getElementById('openDrawerBtn')?.setAttribute('aria-expanded', 'false');
+}
+
+function switchMainTab(tabName) {
     navMenuState.activeTab = tabName;
 
     const tabs = {
@@ -5309,13 +5586,9 @@ function switchMainTab(tabName, options = {}) {
             btn: document.getElementById('tabDailyBtn'),
             section: document.getElementById('dailySection')
         },
-        kaza: {
-            btn: document.getElementById('tabKazaBtn'),
-            section: document.getElementById('kazaSection')
-        },
-        qibla: {
-            btn: document.getElementById('tabQiblaBtn'),
-            section: document.getElementById('qiblaSection')
+        prayerGuide: {
+            btn: document.getElementById('tabPrayerGuideBtn'),
+            section: document.getElementById('prayerGuideSection')
         },
         surahs: {
             btn: document.getElementById('tabSurahsBtn'),
@@ -5325,38 +5598,46 @@ function switchMainTab(tabName, options = {}) {
             btn: document.getElementById('tabSpecialDuasBtn'),
             section: document.getElementById('specialDuasSection')
         },
-        zekat: {
-            btn: document.getElementById('tabZekatBtn'),
-            section: document.getElementById('zekatSection')
-        },
-        zikir: {
-            btn: document.getElementById('tabZikirBtn'),
-            section: document.getElementById('zikirSection')
-        },
-        quiz: {
-            btn: document.getElementById('tabQuizBtn'),
-            section: document.getElementById('quizSection')
-        },
-        mosques: {
-            btn: document.getElementById('tabMosquesBtn'),
-            section: document.getElementById('mosquesSection')
-        },
-        fastingKaza: {
-            btn: document.getElementById('tabFastingKazaBtn'),
-            section: document.getElementById('fastingKazaSection')
+        qibla: {
+            btn: document.getElementById('tabQiblaBtn'),
+            section: document.getElementById('qiblaSection')
         },
         imsakiye: {
             btn: document.getElementById('tabImsakiyeBtn'),
             section: document.getElementById('imsakiyeSection')
         },
+        kaza: {
+            btn: document.getElementById('tabKazaBtn'),
+            section: document.getElementById('kazaSection')
+        },
+        fastingKaza: {
+            btn: document.getElementById('tabFastingKazaBtn'),
+            section: document.getElementById('fastingKazaSection')
+        },
+        zikir: {
+            btn: document.getElementById('tabZikirBtn'),
+            section: document.getElementById('zikirSection')
+        },
+        mosques: {
+            btn: document.getElementById('tabMosquesBtn'),
+            section: document.getElementById('mosquesSection')
+        },
         religiousDays: {
             btn: document.getElementById('tabReligiousDaysBtn'),
             section: document.getElementById('religiousDaysSection')
+        },
+        zekat: {
+            btn: document.getElementById('tabZekatBtn'),
+            section: document.getElementById('zekatSection')
+        },
+        quiz: {
+            btn: document.getElementById('tabQuizBtn'),
+            section: document.getElementById('quizSection')
         }
     };
 
-    const baseActiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] sm:min-h-[52px] min-w-0 w-full px-1 py-1 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-500 shadow-sm';
-    const baseInactiveClass = 'nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] sm:min-h-[52px] min-w-0 w-full px-1 py-1 rounded-lg text-[11px] sm:text-xs font-semibold leading-tight text-center transition-transform transition-colors duration-150 ease-out cursor-pointer bg-white/95 hover:bg-white dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-400/50 shadow-sm';
+    const baseActiveClass = 'drawer-nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-[46px] rounded-xl text-[15px] font-bold text-left transition cursor-pointer bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-2 border-emerald-500 shadow-sm';
+    const baseInactiveClass = 'drawer-nav-btn w-full flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-[46px] rounded-xl text-[15px] font-semibold text-left transition cursor-pointer text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent';
 
     Object.keys(tabs).forEach((key) => {
         const item = tabs[key];
@@ -5375,16 +5656,15 @@ function switchMainTab(tabName, options = {}) {
         }
     });
 
-    if (collapseMenu) {
-        navMenuState.lockedCompactByTab = true;
-        setNavMenuCompact(true);
-    }
+    closeDrawer();
 
     if (tabName !== 'mosques') {
         stopMosquesWatchPosition();
     }
 
-    if (tabName === 'qibla') {
+    if (tabName === 'prayerGuide') {
+        renderPrayerGuideSection();
+    } else if (tabName === 'qibla') {
         renderQiblaCompassUI();
     } else if (tabName === 'surahs') {
         renderSurahList();
@@ -5408,7 +5688,7 @@ function switchMainTab(tabName, options = {}) {
 
     trackVercelEvent('Tab_View', { tab: tabName, city: state.selectedCity });
 
-    if (window.scrollY > 40) {
+    if (window.scrollY > 20) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 }
@@ -5734,7 +6014,6 @@ function setAppLanguage(lang, persist = true) {
     notifyAndroidLanguage(normalized);
     renderApiStatusBadge();
     renderAll();
-    setNavMenuCompact(navMenuState.isCompact, { showToggle: !navMenuState.isCompact });
     updateLiveClockAndCountdown();
     syncNotificationScheduleWithSW();
 }
@@ -5744,6 +6023,7 @@ function renderAll() {
     renderCalendarSection();
     renderSixTimingsGrid();
     renderPrayerList();
+    renderPrayerGuideSection();
     renderKazaSection();
     renderQiblaCompassUI(true);
     renderSurahList();
@@ -5928,47 +6208,46 @@ function setupEventListeners() {
         }, 1500);
     });
 
-    // Ana Sekme Geçişleri (12 Modül) + Akıllı Daralma / Tüm Bölümler
-    document.getElementById('toggleAllModulesBtn')?.addEventListener('click', () => {
-        if (navMenuState.isCompact) {
-            setNavMenuCompact(false, { showToggle: true });
-        } else {
-            navMenuState.lockedCompactByTab = true;
-            setNavMenuCompact(true);
+    // Sol Yandan Açılır Menü (Drawer) Etkileşimleri
+    document.getElementById('openDrawerBtn')?.addEventListener('click', openDrawer);
+    document.getElementById('closeDrawerBtn')?.addEventListener('click', closeDrawer);
+    document.getElementById('appDrawerOverlay')?.addEventListener('click', closeDrawer);
+
+    // Yazı Boyutu (Normal | Büyük / A- A+) & Otomatik Gece Modu (20:00–06:00)
+    document.getElementById('fontSizeNormalBtn')?.addEventListener('click', () => setFontSize('normal', true));
+    document.getElementById('fontSizeLargeBtn')?.addEventListener('click', () => setFontSize('large', true));
+    document.getElementById('autoNightModeToggle')?.addEventListener('click', () => {
+        setAutoNightMode(!autoNightState.enabled);
+    });
+
+    // Namaz & Abdest Rehberi Alt Sekme Geçişleri
+    document.getElementById('prayerGuideTabs')?.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('[data-pg-tab]');
+        if (!tabBtn) return;
+        const tab = tabBtn.getAttribute('data-pg-tab');
+        if (tab && PRAYER_GUIDE_DATA[tab]) {
+            activePrayerGuideTab = tab;
+            renderPrayerGuideSection();
         }
     });
 
-    // 12'li ızgara açıkken herhangi bir sekmeye basıldığında anında tek satıra daralt
-    document.getElementById('mainTabsBar')?.addEventListener('click', (e) => {
-        if (e.target.closest('.nav-tab-btn') && !navMenuState.isCompact) {
-            navMenuState.lockedCompactByTab = true;
-            setNavMenuCompact(true);
-        }
-    });
-
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 36 && !navMenuState.isCompact) {
-            setNavMenuCompact(true);
-        } else if (window.scrollY <= 4 && navMenuState.isCompact && !navMenuState.lockedCompactByTab) {
-            setNavMenuCompact(false, { showToggle: false });
-        }
-    }, { passive: true });
-
+    // Tek Tıkla Bölüm Geçişleri (Düz Liste Sırası)
     document.getElementById('tabDailyBtn')?.addEventListener('click', () => switchMainTab('daily'));
-    document.getElementById('tabKazaBtn')?.addEventListener('click', () => switchMainTab('kaza'));
-    document.getElementById('tabQiblaBtn')?.addEventListener('click', () => switchMainTab('qibla'));
+    document.getElementById('tabPrayerGuideBtn')?.addEventListener('click', () => switchMainTab('prayerGuide'));
     document.getElementById('tabSurahsBtn')?.addEventListener('click', () => switchMainTab('surahs'));
     document.getElementById('tabSpecialDuasBtn')?.addEventListener('click', () => {
         specialDuasState.view = 'categories';
         switchMainTab('specialDuas');
     });
-    document.getElementById('tabZekatBtn')?.addEventListener('click', () => switchMainTab('zekat'));
-    document.getElementById('tabZikirBtn')?.addEventListener('click', () => switchMainTab('zikir'));
-    document.getElementById('tabQuizBtn')?.addEventListener('click', () => switchMainTab('quiz'));
-    document.getElementById('tabMosquesBtn')?.addEventListener('click', () => switchMainTab('mosques'));
-    document.getElementById('tabFastingKazaBtn')?.addEventListener('click', () => switchMainTab('fastingKaza'));
+    document.getElementById('tabQiblaBtn')?.addEventListener('click', () => switchMainTab('qibla'));
     document.getElementById('tabImsakiyeBtn')?.addEventListener('click', () => switchMainTab('imsakiye'));
+    document.getElementById('tabKazaBtn')?.addEventListener('click', () => switchMainTab('kaza'));
+    document.getElementById('tabFastingKazaBtn')?.addEventListener('click', () => switchMainTab('fastingKaza'));
+    document.getElementById('tabZikirBtn')?.addEventListener('click', () => switchMainTab('zikir'));
+    document.getElementById('tabMosquesBtn')?.addEventListener('click', () => switchMainTab('mosques'));
     document.getElementById('tabReligiousDaysBtn')?.addEventListener('click', () => switchMainTab('religiousDays'));
+    document.getElementById('tabZekatBtn')?.addEventListener('click', () => switchMainTab('zekat'));
+    document.getElementById('tabQuizBtn')?.addEventListener('click', () => switchMainTab('quiz'));
 
     // Yakındaki Camiler Etkileşimleri
     document.getElementById('refreshMosquesBtn')?.addEventListener('click', () => {
@@ -6135,12 +6414,12 @@ function setupEventListeners() {
 
     document.querySelectorAll('[data-surah-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            activeSurahFilter = btn.getAttribute('data-surah-filter') || 'all';
+            activeSurahFilter = btn.getAttribute('data-surah-filter') || 'sure';
             document.querySelectorAll('[data-surah-filter]').forEach((b) => {
                 if (b.getAttribute('data-surah-filter') === activeSurahFilter) {
-                    b.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition';
+                    b.className = 'px-4 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-sm transition cursor-pointer';
                 } else {
-                    b.className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+                    b.className = 'px-4 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
                 }
             });
             renderSurahList();
@@ -6267,6 +6546,7 @@ function setupEventListeners() {
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            closeDrawer();
             closeQrShareModal();
         }
     });
@@ -7454,6 +7734,7 @@ function renderReligiousDaysSection() {
 document.addEventListener('DOMContentLoaded', () => {
     initVercelAnalytics();
     initLanguage();
+    initFontSize();
     initTheme();
     initDeviceUuid();
     loadFromStorage();
@@ -7471,11 +7752,10 @@ document.addEventListener('DOMContentLoaded', () => {
     autoSyncMissedPrayersToKaza();
     renderAll();
     const initialTabParam = new URLSearchParams(window.location.search).get('tab');
-    if (initialTabParam && ['daily', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz', 'mosques', 'fastingKaza', 'imsakiye', 'religiousDays'].includes(initialTabParam)) {
-        switchMainTab(initialTabParam, { collapseMenu: true });
+    if (initialTabParam && ['daily', 'prayerGuide', 'kaza', 'qibla', 'surahs', 'specialDuas', 'zekat', 'zikir', 'quiz', 'mosques', 'fastingKaza', 'imsakiye', 'religiousDays'].includes(initialTabParam)) {
+        switchMainTab(initialTabParam);
     } else {
         document.getElementById('tabDailyBtn')?.setAttribute('data-tab-active', '1');
-        setNavMenuCompact(false, { showToggle: false });
     }
     updateLiveClockAndCountdown();
     setInterval(updateLiveClockAndCountdown, 1000);
