@@ -109,28 +109,32 @@ html.font-large #apiStatusText {
     font-size: 12px !important;
 }
 
-/* 420px Altı Dar Android Ekranlarda (360px) Üst Bar Kesin Sığma Garantisi */
+/* 420px Altı Dar Android Ekranlarda (360px) "☰ Menü" Yazısı ile Birlikte Kesin Sığma Garantisi */
 @media (max-width: 420px) {
     #appHeaderRow1 {
         gap: 0.25rem !important;
     }
 
     #openDrawerBtn {
-        padding: 0.375rem 0.5rem !important;
+        padding: 0.25rem 0.5rem !important;
+        font-size: 12px !important;
+        gap: 0.25rem !important;
     }
 
-    #drawerMenuBtnLabel {
-        display: none !important;
+    #openDrawerBtn svg {
+        width: 0.95rem !important;
+        height: 0.95rem !important;
     }
 
     #appHeaderLogoWrap {
         margin-left: 0.25rem !important;
         margin-right: 0.25rem !important;
+        gap: 0.25rem !important;
     }
 
     #appHeaderLogoWrap img {
-        width: 1.5rem !important;
-        height: 1.5rem !important;
+        width: 1.25rem !important;
+        height: 1.25rem !important;
     }
 
     #appHeaderLogoWrap h1 {

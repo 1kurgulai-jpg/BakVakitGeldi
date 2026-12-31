@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=52">
+    <link rel="manifest" href="manifest.json?v=53">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=52">
+    <link rel="stylesheet" href="style.css?v=53">
     <!-- Leaflet.js Harita Kütüphanesi (Yakındaki Camiler İçin) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
@@ -115,18 +115,18 @@
     <!-- Üst Sabit Bar (Sol Üst ☰ Menü Butonu + Kompakt Başlık & Dil/Şehir Seçimi) -->
     <header class="app-header w-full max-w-full overflow-hidden bg-white/[0.98] dark:bg-slate-900/[0.98] border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
         <div id="appHeaderTopBar" class="max-w-3xl w-full mx-auto px-2 sm:px-5 py-1.5 flex flex-col overflow-hidden">
-            <!-- 1. Satır: 420px Altında Sadece ☰ İkonlu Menü | Merkez Logo (w-6 h-6, text-sm) | w-7 h-7 & gap-1 Sağ 4 İkon -->
-            <div id="appHeaderRow1" class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2 w-full min-w-0">
+            <!-- 1. Satır: Kompakt ☰ Menü (px-2 py-1 text-xs) | Merkez Logo (w-5 h-5, text-sm) | w-7 h-7 & gap-1 Sağ 4 İkon -->
+            <div id="appHeaderRow1" class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2 w-full min-w-0">
                 <button id="openDrawerBtn" type="button" aria-label="Menüyü Aç" aria-expanded="false" aria-controls="appDrawer"
-                    class="justify-self-start px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer">
+                    class="justify-self-start px-2 py-1 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-sm shrink-0 cursor-pointer">
                     <i data-lucide="menu" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
-                    <span id="drawerMenuBtnLabel" class="hidden min-[420px]:inline" data-i18n="menu_btn">Menü</span>
+                    <span id="drawerMenuBtnLabel" data-i18n="menu_btn">Menü</span>
                 </button>
 
-                <div id="appHeaderLogoWrap" class="flex items-center justify-center gap-1.5 mx-1.5 sm:mx-2 min-w-0 justify-self-center">
-                    <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg object-cover shadow-sm border border-emerald-500/30 bg-white shrink-0" />
+                <div id="appHeaderLogoWrap" class="flex items-center justify-center gap-1 sm:gap-1.5 mx-1 sm:mx-2 min-w-0 justify-self-center">
+                    <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-5 h-5 sm:w-7 sm:h-7 rounded-lg object-cover shadow-sm border border-emerald-500/30 bg-white shrink-0" />
                     <div class="flex items-baseline gap-1.5 whitespace-nowrap min-w-0">
-                        <h1 class="font-extrabold text-[14px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+                        <h1 class="font-extrabold text-sm sm:text-lg tracking-tight leading-tight whitespace-nowrap">
                             <span class="bg-gradient-to-r from-emerald-500 via-teal-500 to-teal-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-500 bg-clip-text text-transparent">Bak</span><span class="text-slate-800 dark:text-white">VakitGeldi</span>
                         </h1>
                         <p class="hidden md:inline text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="header_subtitle">Namaz &amp; Kaza Takibi</p>
@@ -1905,8 +1905,8 @@
     </script>
 
     <!-- Çoklu Dil Sözlüğü & Uygulama Scripti -->
-    <script src="i18n.js?v=52"></script>
-    <script src="app.js?v=52"></script>
+    <script src="i18n.js?v=53"></script>
+    <script src="app.js?v=53"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';
