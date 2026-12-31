@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=50">
+    <link rel="manifest" href="manifest.json?v=51">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=50">
+    <link rel="stylesheet" href="style.css?v=51">
     <!-- Leaflet.js Harita Kütüphanesi (Yakındaki Camiler İçin) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
@@ -87,28 +87,28 @@
     <!-- Üst Sabit Bar (Sol Üst ☰ Menü Butonu + Kompakt Başlık & Dil/Şehir Seçimi) -->
     <header class="app-header w-full max-w-full overflow-x-hidden bg-white/[0.98] dark:bg-slate-900/[0.98] border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
         <div id="appHeaderTopBar" class="max-w-3xl w-full mx-auto px-2 sm:px-5 py-1.5 flex flex-col">
-            <!-- 1. Satır: 360px Dar Ekranlarda Sıfır Çakışmalı Menü | Merkez Logo | Kompakt Sağ 4 İkon -->
-            <div class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2 w-full min-w-0">
+            <!-- 1. Satır: 400px Altında Sadece ☰ İkonlu Menü | Merkez Logo (w-6 h-6, text-sm) | w-7 h-7 & gap-1 Sağ 4 İkon -->
+            <div class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-2 w-full min-w-0">
                 <button id="openDrawerBtn" type="button" aria-label="Menüyü Aç" aria-expanded="false" aria-controls="appDrawer"
-                    class="justify-self-start px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-sm shrink-0 cursor-pointer">
+                    class="justify-self-start px-2.5 py-1.5 min-[400px]:px-3 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm shrink-0 cursor-pointer">
                     <i data-lucide="menu" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
-                    <span data-i18n="menu_btn">Menü</span>
+                    <span class="hidden min-[400px]:inline" data-i18n="menu_btn">Menü</span>
                 </button>
 
-                <div class="flex items-center justify-center gap-1 sm:gap-1.5 mx-1.5 sm:mx-2 min-w-0 justify-self-center">
-                    <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-5 h-5 sm:w-7 sm:h-7 rounded-lg object-cover shadow-sm border border-emerald-500/30 bg-white shrink-0" />
+                <div class="flex items-center justify-center gap-1.5 mx-2 min-w-0 justify-self-center">
+                    <img src="logo.png?v=2" alt="BakVakitGeldi Logo" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg object-cover shadow-sm border border-emerald-500/30 bg-white shrink-0" />
                     <div class="flex items-baseline gap-1.5 whitespace-nowrap min-w-0">
-                        <h1 class="font-extrabold text-[13.5px] sm:text-lg tracking-tight leading-tight whitespace-nowrap">
+                        <h1 class="font-extrabold text-sm sm:text-lg tracking-tight leading-tight whitespace-nowrap">
                             <span class="bg-gradient-to-r from-emerald-500 via-teal-500 to-teal-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-500 bg-clip-text text-transparent">Bak</span><span class="text-slate-800 dark:text-white">VakitGeldi</span>
                         </h1>
                         <p class="hidden md:inline text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="header_subtitle">Namaz &amp; Kaza Takibi</p>
                     </div>
                 </div>
 
-                <!-- Sağ Kontroller: Dar Ekranlarda w-7 h-7 & gap-1 ile Kompakt 4 İkon -->
-                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 justify-self-end">
+                <!-- Sağ Kontroller: Sabit w-7 h-7 & gap-1 Kompakt 4 İkon -->
+                <div class="flex items-center gap-1 shrink-0 justify-self-end">
                     <button id="headerLocateBtn" type="button" title="Konumumu Bul (GPS ile Şehrimi Otomatik Ayarla)" aria-label="Konumumu Bul"
-                        class="w-7 h-7 sm:w-auto sm:h-8 sm:px-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0 flex items-center justify-center gap-1 cursor-pointer">
+                        class="w-7 h-7 sm:w-8 sm:h-8 lg:w-auto lg:px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0 flex items-center justify-center gap-1 cursor-pointer">
                         <i data-lucide="locate-fixed" class="w-3.5 h-3.5 shrink-0"></i>
                         <span class="hidden lg:inline text-xs font-semibold whitespace-nowrap" data-i18n="locate_btn">Konumumu Bul</span>
                     </button>
@@ -374,8 +374,8 @@
 
             <!-- Canlı Saat, Aktif Vakit, Geri Sayım ve 6'lı Vakit Özeti (Tek Kompakt Kart) -->
             <div class="bg-white dark:bg-slate-900 rounded-xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 relative overflow-hidden space-y-2">
-                <!-- Üst Bilgi Satırı (Yenileme İkonu ve Canlı Saat Arasında Net gap-2 Boşluk) -->
-                <div class="flex items-center justify-between gap-2 sm:gap-3 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                <!-- Üst Bilgi Satırı (↻ İkonu ve Canlı Saat Arasında Net gap-2.5 Ayrımı) -->
+                <div class="flex items-center justify-between gap-2.5 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
                     <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
                         <span id="apiStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 min-w-0 max-w-[calc(100%-34px)] overflow-hidden">
                             <span id="apiStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
@@ -387,7 +387,7 @@
                         </button>
                     </div>
 
-                    <div class="flex items-center gap-2 pl-2 border-l border-slate-200/80 dark:border-slate-800 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                    <div class="flex items-center gap-1.5 pl-2.5 border-l border-slate-200/80 dark:border-slate-800 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
                         <i data-lucide="clock" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
                         <span class="hidden sm:inline" data-i18n="local_time_label">Yerel Saat:</span>
                         <span id="liveClock" class="font-mono font-bold text-slate-900 dark:text-white">--:--:--</span>
@@ -1823,8 +1823,8 @@
     </div>
 
     <!-- Çoklu Dil Sözlüğü & Uygulama Scripti -->
-    <script src="i18n.js?v=50"></script>
-    <script src="app.js?v=50"></script>
+    <script src="i18n.js?v=51"></script>
+    <script src="app.js?v=51"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';

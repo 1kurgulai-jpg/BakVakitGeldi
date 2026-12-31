@@ -2563,8 +2563,8 @@ function renderPrayerList(changedPrayerId = null) {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-                            <h4 class="font-bold text-[13px] sm:text-sm leading-tight ${
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <h4 class="font-bold text-sm leading-tight truncate ${
                                 isPrayed
                                     ? 'text-emerald-950 dark:text-emerald-200'
                                     : isMissed
@@ -2573,16 +2573,6 @@ function renderPrayerList(changedPrayerId = null) {
                             }">
                                 ${prayerNameLoc}
                             </h4>
-
-                            <span class="inline-flex items-center font-mono text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md leading-none shrink-0 whitespace-nowrap ${
-                                isPrayed
-                                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
-                                    : isMissed
-                                    ? 'bg-rose-500/15 text-rose-800 dark:text-rose-200'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                            }">
-                                ${timeBadgeText}
-                            </span>
 
                             ${
                                 isCurrentActivePrayer
@@ -2594,7 +2584,16 @@ function renderPrayerList(changedPrayerId = null) {
                             }
                         </div>
                         <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
-                            <p class="text-[10px] sm:text-[11px] truncate ${
+                            <span class="inline-flex items-center font-mono text-[11px] sm:text-xs font-bold px-1.5 py-0.5 rounded-md leading-none shrink-0 whitespace-nowrap ${
+                                isPrayed
+                                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                                    : isMissed
+                                    ? 'bg-rose-500/15 text-rose-800 dark:text-rose-200'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                            }">
+                                ${timeBadgeText}
+                            </span>
+                            <p class="text-[10px] sm:text-[11px] truncate min-w-0 ${
                                 isPrayed
                                     ? 'text-emerald-700/80 dark:text-emerald-300/75'
                                     : isMissed
@@ -2626,7 +2625,7 @@ function renderPrayerList(changedPrayerId = null) {
                         data-prayer-decision="prayed"
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isPrayed}"
-                        class="px-1.5 sm:px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-0.5 sm:gap-1 shrink-0 transition-all active:scale-95 ${
+                        class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg font-bold text-xs whitespace-nowrap flex items-center justify-center gap-0.5 sm:gap-1 shrink-0 transition-all active:scale-95 ${
                             isExplicitPrayed
                                 ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400/70'
                                 : isDefaultPrayed
@@ -2641,7 +2640,7 @@ function renderPrayerList(changedPrayerId = null) {
                         data-prayer-decision="missed"
                         data-prayer-id="${prayer.id}"
                         aria-pressed="${isMissed}"
-                        class="px-1.5 sm:px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs flex items-center justify-center gap-0.5 sm:gap-1 shrink-0 transition-all active:scale-95 ${
+                        class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg font-bold text-xs whitespace-nowrap flex items-center justify-center gap-0.5 sm:gap-1 shrink-0 transition-all active:scale-95 ${
                             isMissed
                                 ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm ring-1 ring-rose-400/70'
                                 : 'bg-slate-100 hover:bg-rose-600 hover:text-white dark:bg-slate-800 dark:hover:bg-rose-600 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700'
@@ -2909,7 +2908,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=50', { updateViaCache: 'none' })
+            .register('./sw.js?v=51', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
