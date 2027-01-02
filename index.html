@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="BakVakitGeldi">
     <meta name="mobile-web-app-capable" content="yes">
-    <link rel="manifest" href="manifest.json?v=54">
+    <link rel="manifest" href="manifest.json?v=55">
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png?v=25">
     <link rel="shortcut icon" type="image/png" href="/icons/icon-512x512.png?v=25">
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512x512.png?v=25">
@@ -69,7 +69,7 @@
     <!-- QR Kod Üretici (Farklı Cihazlarda Hızlı Açılış & Kurulum İçin) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=54">
+    <link rel="stylesheet" href="style.css?v=55">
     <!-- Leaflet.js Harita Kütüphanesi (Yakındaki Camiler İçin) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
@@ -280,7 +280,7 @@
                     <i data-lucide="history" class="w-5 h-5 text-slate-600 dark:text-slate-300 shrink-0"></i>
                     <span class="truncate" data-i18n="tab_kaza">Kaza Namazı</span>
                 </span>
-                <span id="totalKazaBadge" class="px-2 py-0.5 min-w-[24px] text-center text-xs font-bold rounded-full bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 shrink-0">0</span>
+                <span id="totalKazaBadge" class="hidden px-2 py-0.5 min-w-[24px] text-center text-xs font-bold rounded-full bg-rose-600 text-white shrink-0"></span>
             </button>
 
             <button id="tabFastingKazaBtn" type="button"
@@ -289,7 +289,7 @@
                     <i data-lucide="moon-star" class="w-5 h-5 text-amber-500 shrink-0"></i>
                     <span class="truncate" data-i18n="tab_fasting_kaza">Kaza Orucu</span>
                 </span>
-                <span id="kazaOrucuBadge" class="px-2 py-0.5 min-w-[24px] text-center text-xs font-bold rounded-full bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 shrink-0">0</span>
+                <span id="kazaOrucuBadge" class="hidden px-2 py-0.5 min-w-[24px] text-center text-xs font-bold rounded-full bg-rose-600 text-white shrink-0"></span>
             </button>
 
             <button id="tabZikirBtn" type="button"
@@ -464,31 +464,31 @@
             <!-- Takvim ve Haftalık Şerit (Tek Satır Tarih Başlığı + İnce 7 Gün) -->
             <div class="bg-white dark:bg-slate-900 rounded-xl p-2.5 sm:p-3 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-2">
                 <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
-                    <div class="flex items-center gap-1.5 min-w-0">
+                    <div class="flex items-center gap-1 min-w-0">
                         <span id="selectedDateBadge" class="inline-flex items-center text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0">
                             Bugün
                         </span>
-                        <h2 id="selectedDateFormatted" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                        <h2 id="selectedDateFormatted" class="text-[11.5px] sm:text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
                             
                         </h2>
                     </div>
 
-                    <div class="flex items-center gap-1 shrink-0">
+                    <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
                         <button id="prevDayBtn" type="button" title="Önceki Gün"
-                            class="p-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
-                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            class="p-0.5 sm:p-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                            <i data-lucide="chevron-left" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
                         </button>
 
                         <input type="date" id="datePicker"
-                            class="px-1.5 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+                            class="px-1 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer max-w-[106px] sm:max-w-none" />
 
                         <button id="nextDayBtn" type="button" title="Sonraki Gün"
-                            class="p-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
-                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            class="p-0.5 sm:p-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                            <i data-lucide="chevron-right" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
                         </button>
 
                         <button id="todayBtn" type="button" data-i18n="btn_today"
-                            class="hidden px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition shadow-sm">
+                            class="hidden px-1.5 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] sm:text-[11px] font-semibold transition shadow-sm">
                             Bugün
                         </button>
                     </div>
@@ -1878,8 +1878,14 @@
                 var dateEl = document.getElementById('selectedDateFormatted');
                 if (dateEl) {
                     var lang = localStorage.getItem('bakvakitgeldi_lang_v1') || 'tr';
-                    var loc = lang === 'en' ? 'en-US' : lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr-FR' : 'tr-TR';
-                    dateEl.textContent = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', weekday: 'short' }).format(now);
+                    if (lang === 'tr') {
+                        var trMonths = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+                        var trDays = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+                        dateEl.textContent = now.getDate() + ' ' + trMonths[now.getMonth()] + ' ' + now.getFullYear() + ' ' + trDays[now.getDay()];
+                    } else {
+                        var loc = lang === 'en' ? 'en-US' : lang === 'de' ? 'de-DE' : 'fr-FR';
+                        dateEl.textContent = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', weekday: 'short' }).format(now);
+                    }
                 }
                 var rawSnap = localStorage.getItem('bakvakitgeldi_boot_snapshot_v1');
                 if (rawSnap) {
@@ -1921,8 +1927,8 @@
     </script>
 
     <!-- Çoklu Dil Sözlüğü & Uygulama Scripti -->
-    <script src="i18n.js?v=54"></script>
-    <script src="app.js?v=54"></script>
+    <script src="i18n.js?v=55"></script>
+    <script src="app.js?v=55"></script>
     <!-- Vercel Web Analytics (@vercel/analytics) -->
     <script type="module">
         import { inject } from 'https://cdn.jsdelivr.net/npm/@vercel/analytics@1.5.0/+esm';

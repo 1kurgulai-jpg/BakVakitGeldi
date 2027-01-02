@@ -314,7 +314,7 @@ a,
     box-shadow: 0 0 12px rgba(16, 185, 129, 0.25) !important;
 }
 
-/* Tarih seçici ikon uyumu */
+/* Tarih seçici ikon uyumu ve dar ekran kompaktlığı */
 .dark input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.85);
     cursor: pointer;
@@ -322,6 +322,19 @@ a,
 
 input[type="date"]::-webkit-calendar-picker-indicator {
     cursor: pointer;
+    margin-left: 2px;
+    padding: 0;
+}
+
+@media (max-width: 420px) {
+    #datePicker {
+        padding: 0.125rem 0.25rem !important;
+        font-size: 11px !important;
+        max-width: 106px !important;
+    }
+    #selectedDateFormatted {
+        font-size: 11.5px !important;
+    }
 }
 
 /* Özel Scrollbar */

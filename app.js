@@ -2049,7 +2049,7 @@ function renderApiStatusBadge() {
     const dot = document.getElementById('apiStatusDot');
     const text = document.getElementById('apiStatusText');
     const cityObj = getCityById(state.selectedCity);
-    const baseBadge = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold min-w-0 max-w-[calc(100%-34px)] overflow-hidden';
+    const baseBadge = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] sm:text-xs font-semibold min-w-0 max-w-[calc(100%-34px)] overflow-hidden';
 
     if (state.apiStatus === 'loading') {
         badge.className = `${baseBadge} bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700`;
@@ -2470,17 +2470,25 @@ function updateThemeIcons(isDark) {
 }
 
 // Tarih başlığı ve 7 günlük şeridi güncelle
-function renderCalendarSection() {
-    const todayKey = toDateKey(new Date());
-    const selectedDateObj = parseDateKey(state.selectedDate);
-
-    const formatter = new Intl.DateTimeFormat(getAppLocale(), {
+function formatCompactHeaderDate(dateObj) {
+    if ((state.lang || 'tr') === 'tr') {
+        const trMonths = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+        const trDays = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+        return `${dateObj.getDate()} ${trMonths[dateObj.getMonth()]} ${dateObj.getFullYear()} ${trDays[dateObj.getDay()]}`;
+    }
+    return new Intl.DateTimeFormat(getAppLocale(), {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
         weekday: 'short'
-    });
-    document.getElementById('selectedDateFormatted').textContent = formatter.format(selectedDateObj);
+    }).format(dateObj);
+}
+
+function renderCalendarSection() {
+    const todayKey = toDateKey(new Date());
+    const selectedDateObj = parseDateKey(state.selectedDate);
+
+    document.getElementById('selectedDateFormatted').textContent = formatCompactHeaderDate(selectedDateObj);
 
     const datePicker = document.getElementById('datePicker');
     if (datePicker.value !== state.selectedDate) {
@@ -2646,15 +2654,6 @@ function renderPrayerList(changedPrayerId = null) {
                             }">
                                 ${timeBadgeText}
                             </span>
-                            <p class="text-[10px] sm:text-[11px] truncate min-w-0 ${
-                                isPrayed
-                                    ? 'text-emerald-700/80 dark:text-emerald-300/75'
-                                    : isMissed
-                                    ? 'text-rose-700/85 dark:text-rose-300/80'
-                                    : 'text-slate-500 dark:text-slate-400'
-                            }">
-                                ${isMissed && isKazaAdded ? t('status_missed_kaza') : prayerSubLoc}
-                            </p>
                         </div>
                     </div>
                 </div>
@@ -2786,8 +2785,8 @@ function renderKazaSection() {
     if (totalBadgeEl) {
         totalBadgeEl.textContent = totalKaza;
         totalBadgeEl.className = totalKaza > 0
-            ? 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
-            : 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
+            ? 'px-2 py-0.5 min-w-[24px] text-center text-xs font-bold rounded-full bg-rose-600 text-white shrink-0 inline-flex items-center justify-center'
+            : 'hidden';
     }
     const statTotalKazaEl = document.getElementById('statTotalKaza');
     if (statTotalKazaEl) statTotalKazaEl.textContent = t('stat_unit_vakit', { count: totalKaza });
@@ -2962,7 +2961,7 @@ function initPWA() {
         });
 
         navigator.serviceWorker
-            .register('./sw.js?v=54', { updateViaCache: 'none' })
+            .register('./sw.js?v=55', { updateViaCache: 'none' })
             .then((reg) => {
                 // Uygulama her açıldığında Vercel'deki son sürümü anında denetle
                 reg.update().catch(() => null);
@@ -7363,8 +7362,8 @@ function renderFastingKazaSection() {
     if (tabBadgeEl) {
         tabBadgeEl.textContent = data.remaining;
         tabBadgeEl.className = data.remaining > 0
-            ? 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-rose-600 text-white shadow-sm leading-none'
-            : 'nav-tab-badge absolute top-1 right-1 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 leading-none';
+            ? 'px-2 py-0.5 min-w-[24px] text-center text-xs font-bold rounded-full bg-rose-600 text-white shrink-0 inline-flex items-center justify-center'
+            : 'hidden';
     }
 }
 
